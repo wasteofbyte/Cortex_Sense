@@ -1,1 +1,3773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snowsight | Snowflake Cortex Sense Interactive Simulator</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & SNOWSIGHT THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --sf-blue: #29B5E8;
+      --sf-blue-dark: #118AB2;
+      --sf-blue-light: #EBF8FE;
+      --sf-blue-border: #BAE6FD;
+      --nav-bg: #111827;
+      --nav-hover: #1F2937;
+      --nav-active: #1E293B;
+      --nav-text: #9CA3AF;
+      --nav-text-active: #F9FAFB;
+      --bg-app: #F3F4F6;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-muted: #F1F5F9;
+      --border-light: #E2E8F0;
+      --border-medium: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --green-bg: #ECFDF5;
+      --green-text: #059669;
+      --green-border: #A7F3D0;
+      --amber-bg: #FFFBEB;
+      --amber-text: #D97706;
+      --amber-border: #FDE68A;
+      --red-bg: #FEF2F2;
+      --red-text: #DC2626;
+      --red-border: #FECACA;
+      --purple-bg: #F5F3FF;
+      --purple-text: #7C3AED;
+      --purple-border: #DDD6FE;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      color: var(--text-primary);
+      background-color: var(--bg-app);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* ==========================================================================
+       LAYOUT SHELL (LEFT NAV + RESIZABLE WORKSPACE PANELS)
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Left Snowsight Navigation Sidebar */
+    .snowsight-nav {
+      width: 224px;
+      min-width: 60px;
+      background: var(--nav-bg);
+      color: var(--nav-text);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #1E293B;
+      user-select: none;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid #1F2937;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(41, 181, 232, 0.18);
+      color: var(--sf-blue);
+      border: 1px solid rgba(41, 181, 232, 0.35);
+    }
+
+    .create-btn-wrap {
+      padding: 10px 12px 6px;
+    }
+
+    .btn-create-snowsight {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--sf-blue);
+      color: #082F49;
+      font-weight: 700;
+      font-size: 12.5px;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-create-snowsight:hover {
+      background: #38BDF8;
+    }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 8px;
+    }
+
+    .nav-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6B7280;
+      padding: 10px 10px 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      margin: 2px 0;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--nav-text);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--nav-hover);
+      color: #E5E7EB;
+    }
+
+    .nav-item.active {
+      background: var(--nav-active);
+      color: var(--nav-text-active);
+      box-shadow: inset 3px 0 0 var(--sf-blue);
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .nav-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(41, 181, 232, 0.2);
+      color: #7DD3FC;
+    }
+
+    .nav-pill.new {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6EE7B7;
+    }
+
+    .nav-footer {
+      border-top: 1px solid #1F2937;
+      padding: 10px 12px;
+      background: #0B1120;
+    }
+
+    .account-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .account-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #D1D5DB;
+    }
+
+    .role-select {
+      background: #1F2937;
+      color: #F9FAFB;
+      border: 1px solid #374151;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       MAIN CONTENT COLUMN (TOP CONTEXT BAR + RESIZABLE BODY)
+       ========================================================================== */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Snowsight Context Header */
+    .topbar {
+      height: 46px;
+      min-height: 46px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      z-index: 15;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .breadcrumb span.muted {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .context-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .context-chip:hover {
+      border-color: var(--sf-blue);
+      color: var(--text-primary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10B981;
+      display: inline-block;
+    }
+
+    .status-dot.suspended {
+      background: #94A3B8;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-medium);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-muted);
+      border-color: #94A3B8;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--sf-blue-dark);
+      background: var(--sf-blue);
+      color: #082F49;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: #38BDF8;
+    }
+
+    .btn-guide-toggle {
+      background: var(--sf-blue-light);
+      color: #0369A1;
+      border: 1px solid var(--sf-blue-border);
+    }
+
+    .btn-guide-toggle:hover {
+      background: #E0F2FE;
+    }
+
+    /* ==========================================================================
+       HORIZONTAL SPLIT WORKSPACE (OBJECT EXPLORER | CENTER VIEW | GUIDE DRAWER)
+       ========================================================================== */
+    .workspace-split {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Resizer Handles */
+    .resizer-v {
+      width: 5px;
+      cursor: col-resize;
+      background: var(--border-light);
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 12;
+    }
+
+    .resizer-v:hover, .resizer-v.dragging {
+      background: var(--sf-blue);
+    }
+
+    .resizer-h {
+      height: 5px;
+      cursor: row-resize;
+      background: var(--border-light);
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 12;
+    }
+
+    .resizer-h:hover, .resizer-h.dragging {
+      background: var(--sf-blue);
+    }
+
+    /* Object Explorer Sidebar (Left of Center) */
+    .object-explorer {
+      width: 245px;
+      min-width: 160px;
+      max-width: 450px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pane-header {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .explorer-search {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .explorer-search input {
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid var(--border-medium);
+      border-radius: 5px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .explorer-search input:focus {
+      border-color: var(--sf-blue);
+    }
+
+    .explorer-tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      font-size: 12px;
+    }
+
+    .tree-node {
+      user-select: none;
+    }
+
+    .tree-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+
+    .tree-row:hover {
+      background: var(--bg-muted);
+    }
+
+    .tree-row.selected {
+      background: var(--sf-blue-light);
+      color: #0369A1;
+      font-weight: 600;
+    }
+
+    .tree-row-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .tree-children {
+      padding-left: 14px;
+      border-left: 1px dashed var(--border-light);
+      margin-left: 7px;
+    }
+
+    .tree-tag {
+      font-size: 9.5px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: var(--bg-muted);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .tree-tag.sense {
+      background: var(--sf-blue-light);
+      color: #0284C7;
+    }
+
+    /* Center Dynamic View Container */
+    .center-stage {
+      flex: 1;
+      min-width: 300px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    /* ==========================================================================
+       WORKSHEET VIEW (SQL EDITOR + RESULTS PANEL)
+       ========================================================================== */
+    .worksheet-tabs {
+      display: flex;
+      align-items: center;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 8px;
+      height: 36px;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    .ws-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 5px 5px 0 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-bottom: none;
+      white-space: nowrap;
+    }
+
+    .ws-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      border-color: var(--border-light);
+    }
+
+    .ws-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-surface);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ws-toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ws-select {
+      padding: 4px 8px;
+      border: 1px solid var(--border-medium);
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .editor-container {
+      height: 44%;
+      min-height: 110px;
+      display: flex;
+      position: relative;
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+
+    .line-numbers {
+      width: 42px;
+      background: var(--bg-subtle);
+      border-right: 1px solid var(--border-light);
+      padding: 12px 6px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #94A3B8;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .sql-textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #0F172A;
+      background: #FFFFFF;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .results-container {
+      flex: 1;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    .results-header {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sub-tabs {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 100%;
+    }
+
+    .sub-tab {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .sub-tab.active {
+      color: #0284C7;
+      border-bottom-color: var(--sf-blue);
+    }
+
+    .results-body {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+    }
+
+    /* Data Grid Table */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .data-table th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-medium);
+      border-right: 1px solid var(--border-light);
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .data-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      color: var(--text-primary);
+      max-width: 320px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .data-table tr:hover td {
+      background: #F8FAFC;
+    }
+
+    /* ==========================================================================
+       CORTEX SENSE, COWORK, SEMANTIC VIEWS & DASHBOARD VIEWS
+       ========================================================================== */
+    .view-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px;
+      background: var(--bg-app);
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-subtitle {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin: 5px 0 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .kpi-delta {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--green-text);
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-blue {
+      background: var(--sf-blue-light);
+      color: #0369A1;
+      border: 1px solid var(--sf-blue-border);
+    }
+
+    .badge-green {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
+    }
+
+    .badge-amber {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border: 1px solid var(--amber-border);
+    }
+
+    .badge-red {
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid var(--red-border);
+    }
+
+    .badge-purple {
+      background: var(--purple-bg);
+      color: var(--purple-text);
+      border: 1px solid var(--purple-border);
+    }
+
+    /* Progress Bars */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--sf-blue);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* CoWork Chat UI */
+    .cowork-layout {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--bg-subtle);
+    }
+
+    .cowork-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .chat-msg {
+      max-width: 88%;
+      border-radius: 10px;
+      padding: 12px 15px;
+      font-size: 13px;
+      line-height: 1.5;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: #0F172A;
+      color: #F8FAFC;
+    }
+
+    .chat-msg.assistant {
+      align-self: flex-start;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .trace-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin: 8px 0;
+      font-size: 11.5px;
+    }
+
+    .sql-snippet {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 8px 0;
+      white-space: pre;
+    }
+
+    .cowork-input-bar {
+      padding: 12px 18px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prompt-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .prompt-chip {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--sf-blue-light);
+      color: #0369A1;
+      border: 1px solid var(--sf-blue-border);
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .prompt-chip:hover {
+      background: #E0F2FE;
+    }
+
+    .cowork-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .cowork-form input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid var(--border-medium);
+      border-radius: 7px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .cowork-form input:focus {
+      border-color: var(--sf-blue);
+    }
+
+    /* ==========================================================================
+       RIGHT GUIDED WALKTHROUGH & BEFORE -> AFTER PANEL
+       ========================================================================== */
+    .guide-drawer {
+      width: 410px;
+      min-width: 280px;
+      max-width: 680px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border-light);
+    }
+
+    .guide-drawer.collapsed {
+      display: none;
+    }
+
+    .guide-top {
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .guide-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .project-select {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #0F172A;
+      color: #F8FAFC;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pipeline-stepper {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-light);
+      overflow-x: auto;
+    }
+
+    .step-pill {
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border-medium);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-pill.active {
+      background: var(--sf-blue);
+      color: #082F49;
+      border-color: var(--sf-blue-dark);
+    }
+
+    .step-pill.done {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border-color: var(--green-border);
+    }
+
+    .guide-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .guide-block {
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      padding: 10px 12px;
+      background: var(--bg-surface);
+    }
+
+    .guide-block-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #0284C7;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .guide-block p {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+    }
+
+    .pipeline-flow-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11.5px;
+      background: var(--bg-subtle);
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+    }
+
+    .ba-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .ba-card {
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11.5px;
+      border: 1px solid var(--border-light);
+    }
+
+    .ba-card.before {
+      background: #FFF1F2;
+      border-color: #FECDD3;
+    }
+
+    .ba-card.after {
+      background: #ECFDF5;
+      border-color: #A7F3D0;
+    }
+
+    .ba-card h5 {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    .guide-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Toast Notification (replaces alert) */
+    .toast-banner {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      border: 1px solid #334155;
+      z-index: 9999;
+      opacity: 0;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Modal Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .modal-content {
+      padding: 18px;
+      overflow-y: auto;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .snowsight-nav {
+        width: 56px;
+      }
+      .nav-text-hide {
+        display: none;
+      }
+      .object-explorer {
+        width: 175px;
+      }
+      .guide-drawer {
+        width: 310px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ======================================================================
+         LEFT SNOWSIGHT NAVIGATION RAIL
+         ====================================================================== -->
+    <aside class="snowsight-nav" id="snowsightNav">
+      <div class="nav-brand">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2V22M2 12H22M4.93 4.93L19.07 19.07M19.07 4.93L4.93 19.07" stroke="#29B5E8" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="3" fill="#111827" stroke="#29B5E8" stroke-width="2"/>
+          </svg>
+          <span class="nav-text-hide">Snowsight</span>
+        </div>
+        <span class="brand-badge nav-text-hide">SIM</span>
+      </div>
+
+      <div class="create-btn-wrap">
+        <button class="btn-create-snowsight" id="btnQuickCreate" title="Create Worksheet, Semantic View, or Agent">
+          <span>+</span>
+          <span class="nav-text-hide">Create</span>
+        </button>
+      </div>
+
+      <div class="nav-scroll">
+        <div class="nav-item" data-view="cowork">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
+            <span class="nav-text-hide">CoWork AI</span>
+          </div>
+          <span class="nav-pill nav-text-hide">Agent</span>
+        </div>
+
+        <div class="nav-group-title nav-text-hide">Projects</div>
+        <div class="nav-item active" data-view="worksheets">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M8 12h6M8 16h4"/></svg>
+            <span class="nav-text-hide">Worksheets</span>
+          </div>
+        </div>
+        <div class="nav-item" data-view="dashboards">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            <span class="nav-text-hide">Dashboards</span>
+          </div>
+        </div>
+
+        <div class="nav-group-title nav-text-hide">AI &amp; ML</div>
+        <div class="nav-item" data-view="cortex-sense">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#29B5E8" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/><circle cx="12" cy="12" r="2" fill="#29B5E8"/></svg>
+            <span class="nav-text-hide">Cortex Sense</span>
+          </div>
+          <span class="nav-pill new nav-text-hide">88%</span>
+        </div>
+        <div class="nav-item" data-view="semantic-views">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span class="nav-text-hide">Semantic Views</span>
+          </div>
+        </div>
+        <div class="nav-item" data-view="cortex-search">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span class="nav-text-hide">Cortex Search</span>
+          </div>
+        </div>
+        <div class="nav-item" data-view="cortex-playground">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="nav-text-hide">Cortex Playground</span>
+          </div>
+        </div>
+
+        <div class="nav-group-title nav-text-hide">Data &amp; Horizon</div>
+        <div class="nav-item" data-view="databases">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            <span class="nav-text-hide">Databases</span>
+          </div>
+        </div>
+
+        <div class="nav-group-title nav-text-hide">Monitoring</div>
+        <div class="nav-item" data-view="query-history">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span class="nav-text-hide">Query History</span>
+          </div>
+        </div>
+        <div class="nav-item" data-view="governance">
+          <div class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span class="nav-text-hide">Governance &amp; Cost</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer nav-text-hide">
+        <div class="account-card">
+          <div class="account-row">
+            <strong>ACME_CLOUD</strong>
+            <span style="color:#38BDF8;">us-east-1</span>
+          </div>
+          <div class="account-row" style="color:#9CA3AF;">
+            <span>User: ALEX_RIVERA</span>
+          </div>
+          <select class="role-select" id="roleSwitcher" title="Switch Active Snowflake RBAC Role">
+            <option value="ACCOUNTADMIN">Role: ACCOUNTADMIN</option>
+            <option value="AI_BUILDER">Role: AI_BUILDER</option>
+            <option value="FINANCE_ANALYST">Role: FINANCE_ANALYST</option>
+            <option value="MARKETING_USER">Role: MARKETING_USER</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         MAIN AREA (TOP CONTEXT BAR + RESIZABLE 3-COLUMN WORKSPACE)
+         ====================================================================== -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="breadcrumb" id="topBreadcrumb">
+            <span class="muted">Projects</span>
+            <span>/</span>
+            <span>Worksheets</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="context-chip" id="btnToggleWarehouse" title="Click to toggle Warehouse Resume/Suspend">
+            <span class="status-dot" id="whStatusDot"></span>
+            <span id="whLabel">COMPUTE_WH (XS) • Running</span>
+          </button>
+          <button class="btn-outline" id="btnInterviewPrep" title="Open Cortex Sense Interview Cheat-Sheet">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>Interview Prep</span>
+          </button>
+          <button class="btn-outline btn-guide-toggle" id="btnToggleGuide" title="Show or Hide Step-by-Step Guided Walkthrough">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span id="guideToggleText">Hide Guide</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace-split" id="workspaceSplit">
+        <!-- LEFT PANE: OBJECT EXPLORER -->
+        <section class="object-explorer" id="paneExplorer">
+          <div class="pane-header">
+            <span>Object Explorer</span>
+            <span id="explorerCount" style="font-size:10px;color:#0284C7;">2 DBs</span>
+          </div>
+          <div class="explorer-search">
+            <input type="text" id="explorerFilter" placeholder="Filter databases, tables..." />
+          </div>
+          <div class="explorer-tree" id="explorerTree"></div>
+        </section>
+
+        <!-- VERTICAL RESIZER 1 -->
+        <div class="resizer-v" id="resizerLeft" title="Drag to resize Object Explorer"></div>
+
+        <!-- CENTER STAGE: DYNAMIC ACTIVE VIEW -->
+        <main class="center-stage" id="centerStage"></main>
+
+        <!-- VERTICAL RESIZER 2 -->
+        <div class="resizer-v" id="resizerRight" title="Drag to resize Guided Walkthrough"></div>
+
+        <!-- RIGHT PANE: STEP-BY-STEP GUIDE & BEFORE -> AFTER INSPECTOR -->
+        <aside class="guide-drawer" id="paneGuide">
+          <div class="guide-top">
+            <div class="guide-title-row">
+              <span style="font-size:11px;font-weight:800;letter-spacing:0.05em;color:#38BDF8;text-transform:uppercase;">End-to-End Guided Lab</span>
+              <span id="stepProgressBadge" style="font-size:11px;background:rgba(255,255,255,0.12);padding:2px 7px;border-radius:999px;">Step 1 of 5</span>
+            </div>
+            <select class="project-select" id="projectSelector"></select>
+          </div>
+
+          <div class="pipeline-stepper" id="pipelineStepper"></div>
+
+          <div class="guide-scroll" id="guideContent"></div>
+
+          <div class="guide-footer">
+            <button class="btn-outline" id="btnPrevStep">← Prev</button>
+            <button class="btn-primary" id="btnRunStepAction" style="flex:1;justify-content:center;">
+              ▶ Load &amp; Execute Step
+            </button>
+            <button class="btn-outline" id="btnNextStep">Next →</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <!-- MODAL DIALOG (TABLE INSPECTOR / INTERVIEW PREP / QUICK CREATE) -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modalTitle">Modal Title</span>
+        <button class="btn-outline" id="btnCloseModal" style="padding:3px 8px;">✕</button>
+      </div>
+      <div class="modal-content" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. INITIAL RELATIONAL DATABASE STATE & REALISTIC FICTIONAL SAMPLE DATA
+       ========================================================================== */
+    const INITIAL_DB = {
+      RETAIL_PROD_DB: {
+        RAW: {
+          ORDERS_LANDING: {
+            type: 'TABLE',
+            senseIndexed: true,
+            semanticCovered: true,
+            description: 'Raw e-commerce checkout events landed from cloud storage.',
+            columns: [
+              { name: 'ORDER_ID', type: 'VARCHAR(20)' },
+              { name: 'CUSTOMER_ID', type: 'VARCHAR(20)' },
+              { name: 'REGION', type: 'VARCHAR(20)' },
+              { name: 'GROSS_AMOUNT', type: 'NUMBER(10,2)' },
+              { name: 'DISCOUNT_AMOUNT', type: 'NUMBER(10,2)' },
+              { name: 'ORDER_STATUS', type: 'VARCHAR(20)' },
+              { name: 'ORDER_TS', type: 'TIMESTAMP' }
+            ],
+            rows: [
+              { ORDER_ID: 'ORD-9001', CUSTOMER_ID: 'CUST-101', REGION: 'NORTH_AMERICA', GROSS_AMOUNT: 420.00, DISCOUNT_AMOUNT: 20.00, ORDER_STATUS: 'COMPLETED', ORDER_TS: '2026-12-01 09:14:00' },
+              { ORDER_ID: 'ORD-9002', CUSTOMER_ID: 'CUST-102', REGION: 'EUROPE', GROSS_AMOUNT: 195.00, DISCOUNT_AMOUNT: 0.00, ORDER_STATUS: 'COMPLETED', ORDER_TS: '2026-12-01 11:42:00' },
+              { ORDER_ID: 'ORD-9003', CUSTOMER_ID: 'CUST-103', REGION: 'APAC', GROSS_AMOUNT: 880.00, DISCOUNT_AMOUNT: 80.00, ORDER_STATUS: 'COMPLETED', ORDER_TS: '2026-12-02 14:05:00' },
+              { ORDER_ID: 'ORD-9004', CUSTOMER_ID: 'CUST-104', REGION: 'NORTH_AMERICA', GROSS_AMOUNT: 310.00, DISCOUNT_AMOUNT: 10.00, ORDER_STATUS: 'REFUNDED', ORDER_TS: '2026-12-02 16:20:00' },
+              { ORDER_ID: 'ORD-9005', CUSTOMER_ID: 'CUST-101', REGION: 'NORTH_AMERICA', GROSS_AMOUNT: 640.00, DISCOUNT_AMOUNT: 40.00, ORDER_STATUS: 'COMPLETED', ORDER_TS: '2026-12-03 10:12:00' },
+              { ORDER_ID: 'ORD-9006', CUSTOMER_ID: 'CUST-105', REGION: 'EUROPE', GROSS_AMOUNT: 510.00, DISCOUNT_AMOUNT: 10.00, ORDER_STATUS: 'COMPLETED', ORDER_TS: '2026-12-04 18:30:00' }
+            ]
+          },
+          CUSTOMER_REVIEWS_RAW: {
+            type: 'TABLE',
+            senseIndexed: true,
+            semanticCovered: false,
+            description: 'Unstructured product feedback submitted post-purchase.',
+            columns: [
+              { name: 'REVIEW_ID', type: 'VARCHAR(20)' },
+              { name: 'CUSTOMER_ID', type: 'VARCHAR(20)' },
+              { name: 'PRODUCT_TIER', type: 'VARCHAR(30)' },
+              { name: 'REVIEW_TEXT', type: 'VARCHAR(1000)' },
+              { name: 'CREATED_AT', type: 'DATE' }
+            ],
+            rows: [
+              { REVIEW_ID: 'REV-501', CUSTOMER_ID: 'CUST-101', PRODUCT_TIER: 'PRO_USAGE', REVIEW_TEXT: 'The new usage-based pricing tier cut our monthly bill by 30%, setup was super smooth!', CREATED_AT: '2026-12-04' },
+              { REVIEW_ID: 'REV-502', CUSTOMER_ID: 'CUST-102', PRODUCT_TIER: 'STANDARD', REVIEW_TEXT: 'Checkout page froze twice on mobile and shipping took 4 days longer than promised.', CREATED_AT: '2026-12-04' },
+              { REVIEW_ID: 'REV-503', CUSTOMER_ID: 'CUST-103', PRODUCT_TIER: 'PRO_USAGE', REVIEW_TEXT: 'Analytics latency is blazing fast, though invoice breakdown for burst credits is confusing.', CREATED_AT: '2026-12-05' },
+              { REVIEW_ID: 'REV-504', CUSTOMER_ID: 'CUST-104', PRODUCT_TIER: 'STANDARD', REVIEW_TEXT: 'Refund process was frustrating and support took 48 hours to respond.', CREATED_AT: '2026-12-05' },
+              { REVIEW_ID: 'REV-505', CUSTOMER_ID: 'CUST-105', PRODUCT_TIER: 'ENTERPRISE', REVIEW_TEXT: 'Zero downtime during peak holiday traffic. Best infrastructure upgrade this year.', CREATED_AT: '2026-12-06' }
+            ]
+          },
+          USAGE_PRICING_EVENTS_NEW: {
+            type: 'TABLE',
+            senseIndexed: true,
+            semanticCovered: false,
+            description: 'Launched 10 days ago! Metered compute/API usage events not yet modeled in YAML Semantic Views.',
+            columns: [
+              { name: 'EVENT_ID', type: 'VARCHAR(20)' },
+              { name: 'CUSTOMER_ID', type: 'VARCHAR(20)' },
+              { name: 'TIER_CODE', type: 'VARCHAR(25)' },
+              { name: 'CREDITS_CONSUMED', type: 'NUMBER(10,2)' },
+              { name: 'UNIT_RATE_USD', type: 'NUMBER(6,2)' },
+              { name: 'EVENT_DATE', type: 'DATE' }
+            ],
+            rows: [
+              { EVENT_ID: 'USG-01', CUSTOMER_ID: 'CUST-101', TIER_CODE: 'PRO_USAGE_V2', CREDITS_CONSUMED: 120.50, UNIT_RATE_USD: 2.50, EVENT_DATE: '2026-12-06' },
+              { EVENT_ID: 'USG-02', CUSTOMER_ID: 'CUST-103', TIER_CODE: 'PRO_USAGE_V2', CREDITS_CONSUMED: 340.00, UNIT_RATE_USD: 2.50, EVENT_DATE: '2026-12-07' },
+              { EVENT_ID: 'USG-03', CUSTOMER_ID: 'CUST-105', TIER_CODE: 'ENTERPRISE_FLEX', CREDITS_CONSUMED: 810.00, UNIT_RATE_USD: 2.10, EVENT_DATE: '2026-12-08' },
+              { EVENT_ID: 'USG-04', CUSTOMER_ID: 'CUST-101', TIER_CODE: 'PRO_USAGE_V2', CREDITS_CONSUMED: 95.00, UNIT_RATE_USD: 2.50, EVENT_DATE: '2026-12-09' }
+            ]
+          }
+        },
+        CURATED: {
+          CUSTOMERS_DIM: {
+            type: 'TABLE',
+            senseIndexed: true,
+            semanticCovered: true,
+            description: 'Master customer dimension joined across 542 production queries.',
+            columns: [
+              { name: 'CUSTOMER_ID', type: 'VARCHAR(20)' },
+              { name: 'ACCOUNT_NAME', type: 'VARCHAR(60)' },
+              { name: 'SEGMENT', type: 'VARCHAR(20)' },
+              { name: 'ACCOUNT_OWNER', type: 'VARCHAR(40)' }
+            ],
+            rows: [
+              { CUSTOMER_ID: 'CUST-101', ACCOUNT_NAME: 'Northstar Logistics', SEGMENT: 'MID_MARKET', ACCOUNT_OWNER: 'Priya Nair' },
+              { CUSTOMER_ID: 'CUST-102', ACCOUNT_NAME: 'BluePeak Apparel', SEGMENT: 'SMB', ACCOUNT_OWNER: 'Jordan Lee' },
+              { CUSTOMER_ID: 'CUST-103', ACCOUNT_NAME: 'Kestrel BioLabs', SEGMENT: 'ENTERPRISE', ACCOUNT_OWNER: 'Samira Khan' },
+              { CUSTOMER_ID: 'CUST-104', ACCOUNT_NAME: 'Harborline Foods', SEGMENT: 'SMB', ACCOUNT_OWNER: 'Jordan Lee' },
+              { CUSTOMER_ID: 'CUST-105', ACCOUNT_NAME: 'Vanguard Robotics', SEGMENT: 'ENTERPRISE', ACCOUNT_OWNER: 'Priya Nair' }
+            ]
+          }
+        },
+        SEMANTIC: {
+          RETAIL_CORE_SV: {
+            type: 'SEMANTIC VIEW',
+            senseIndexed: true,
+            semanticCovered: true,
+            description: 'Governed Semantic View covering core orders & customers (5% golden standard).',
+            columns: [
+              { name: 'NET_ORDER_REVENUE', type: 'MEASURE' },
+              { name: 'ORDER_COUNT', type: 'MEASURE' },
+              { name: 'REGION', type: 'DIMENSION' },
+              { name: 'SEGMENT', type: 'DIMENSION' }
+            ],
+            rows: []
+          }
+        }
+      },
+      FINTECH_OPS_DB: {
+        RAW: {
+          SUPPORT_TICKETS: {
+            type: 'TABLE',
+            senseIndexed: true,
+            semanticCovered: false,
+            description: 'Customer escalation tickets ingested via Horizon ServiceNow connector.',
+            columns: [
+              { name: 'TICKET_ID', type: 'VARCHAR(20)' },
+              { name: 'CUSTOMER_ID', type: 'VARCHAR(20)' },
+              { name: 'PRIORITY', type: 'VARCHAR(10)' },
+              { name: 'SUBJECT', type: 'VARCHAR(120)' },
+              { name: 'BODY', type: 'VARCHAR(1000)' },
+              { name: 'CREATED_DATE', type: 'DATE' }
+            ],
+            rows: [
+              { TICKET_ID: 'TKT-701', CUSTOMER_ID: 'CUST-102', PRIORITY: 'P1', SUBJECT: 'Webhook timeout on EU-Central', BODY: 'Our payment confirmation webhooks are timing out after 5000ms on eu-central-1 since 08:00 UTC.', CREATED_DATE: '2026-12-07' },
+              { TICKET_ID: 'TKT-702', CUSTOMER_ID: 'CUST-103', PRIORITY: 'P2', SUBJECT: 'Usage burst billing question', BODY: 'Can you clarify how burst credits are calculated on PRO_USAGE_V2 when concurrency exceeds 50?', CREATED_DATE: '2026-12-08' },
+              { TICKET_ID: 'TKT-703', CUSTOMER_ID: 'CUST-104', PRIORITY: 'P1', SUBJECT: 'Duplicate refund ledger entry', BODY: 'Order ORD-9004 shows two refund entries in our weekly export CSV.', CREATED_DATE: '2026-12-08' },
+              { TICKET_ID: 'TKT-704', CUSTOMER_ID: 'CUST-105', PRIORITY: 'P3', SUBJECT: 'Request for SSO SAML metadata', BODY: 'Please share updated SAML certificate before our annual security audit next month.', CREATED_DATE: '2026-12-09' }
+            ]
+          },
+          API_USAGE_LOGS: {
+            type: 'TABLE',
+            senseIndexed: true,
+            semanticCovered: false,
+            description: 'Raw gateway telemetry logs used for DAU and SLA calculations.',
+            columns: [
+              { name: 'LOG_ID', type: 'VARCHAR(20)' },
+              { name: 'CUSTOMER_ID', type: 'VARCHAR(20)' },
+              { name: 'ENDPOINT', type: 'VARCHAR(50)' },
+              { name: 'STATUS_CODE', type: 'NUMBER(4,0)' },
+              { name: 'LATENCY_MS', type: 'NUMBER(6,0)' },
+              { name: 'LOG_DATE', type: 'DATE' }
+            ],
+            rows: [
+              { LOG_ID: 'LOG-11', CUSTOMER_ID: 'CUST-101', ENDPOINT: '/v2/predict', STATUS_CODE: 200, LATENCY_MS: 84, LOG_DATE: '2026-12-08' },
+              { LOG_ID: 'LOG-12', CUSTOMER_ID: 'CUST-102', ENDPOINT: '/v2/webhook', STATUS_CODE: 504, LATENCY_MS: 5012, LOG_DATE: '2026-12-08' },
+              { LOG_ID: 'LOG-13', CUSTOMER_ID: 'CUST-103', ENDPOINT: '/v2/predict', STATUS_CODE: 200, LATENCY_MS: 62, LOG_DATE: '2026-12-08' },
+              { LOG_ID: 'LOG-14', CUSTOMER_ID: 'CUST-104', ENDPOINT: '/v2/refund', STATUS_CODE: 500, LATENCY_MS: 410, LOG_DATE: '2026-12-08' },
+              { LOG_ID: 'LOG-15', CUSTOMER_ID: 'CUST-105', ENDPOINT: '/v2/predict', STATUS_CODE: 200, LATENCY_MS: 55, LOG_DATE: '2026-12-09' }
+            ]
+          }
+        },
+        CURATED: {}
+      }
+    };
+
+    /* ==========================================================================
+       2. APPLICATION STATE
+       ========================================================================== */
+    const state = {
+      activeView: 'worksheets',
+      activeRole: 'ACCOUNTADMIN',
+      warehouseRunning: true,
+      warehouseSize: 'X-Small',
+      guideVisible: true,
+      selectedProjectIndex: 0,
+      selectedStepIndex: 0,
+      completedSteps: {},
+      db: JSON.parse(JSON.stringify(INITIAL_DB)),
+      selectedDb: 'RETAIL_PROD_DB',
+      selectedSchema: 'RAW',
+      worksheets: [
+        {
+          id: 'ws-1',
+          title: '01_Cortex_Sense_Lab.sql',
+          sql: `-- Welcome to Snowflake Snowsight + Cortex Sense Interactive Simulator!\n-- Press "Run" (or Ctrl/Cmd + Enter) to execute SQL or Cortex AI functions.\n\nSELECT \n  r.REVIEW_ID,\n  r.PRODUCT_TIER,\n  SNOWFLAKE.CORTEX.SENTIMENT(r.REVIEW_TEXT) AS SENTIMENT_SCORE,\n  SNOWFLAKE.CORTEX.CLASSIFY_TEXT(r.REVIEW_TEXT, ['Pricing', 'Reliability', 'Support', 'Performance']) AS TOPIC,\n  SNOWFLAKE.CORTEX.SUMMARIZE(r.REVIEW_TEXT) AS AI_SUMMARY\nFROM RETAIL_PROD_DB.RAW.CUSTOMER_REVIEWS_RAW r;`
+        },
+        {
+          id: 'ws-2',
+          title: '02_Usage_Pricing_Exploration.sql',
+          sql: `-- Querying a newly launched pricing table (no Semantic View yet!)\n-- Cortex Sense automatically inferred join keys & revenue formula from query history.\n\nSELECT \n  c.ACCOUNT_NAME,\n  c.SEGMENT,\n  u.TIER_CODE,\n  SUM(u.CREDITS_CONSUMED * u.UNIT_RATE_USD) AS USAGE_REVENUE_USD\nFROM RETAIL_PROD_DB.RAW.USAGE_PRICING_EVENTS_NEW u\nJOIN RETAIL_PROD_DB.CURATED.CUSTOMERS_DIM c\n  ON u.CUSTOMER_ID = c.CUSTOMER_ID\nGROUP BY c.ACCOUNT_NAME, c.SEGMENT, u.TIER_CODE\nORDER BY USAGE_REVENUE_USD DESC;`
+        }
+      ],
+      activeWorksheetId: 'ws-1',
+      activeResultTab: 'results', // 'results' | 'profile' | 'sense-lineage'
+      lastResult: null,
+      queryHistory: [
+        {
+          id: '01b84f2a-0001',
+          sql: 'SELECT COUNT(*) FROM RETAIL_PROD_DB.RAW.USAGE_PRICING_EVENTS_NEW;',
+          status: 'SUCCESS',
+          duration: '142 ms',
+          rows: 1,
+          warehouse: 'COMPUTE_WH (XS)',
+          cortexTokens: 0,
+          time: '10:42:11'
+        },
+        {
+          id: '01b84f2a-0002',
+          sql: "SELECT SNOWFLAKE.CORTEX.SENTIMENT(REVIEW_TEXT) FROM RETAIL_PROD_DB.RAW.CUSTOMER_REVIEWS_RAW;",
+          status: 'SUCCESS',
+          duration: '418 ms',
+          rows: 5,
+          warehouse: 'COMPUTE_WH (XS)',
+          cortexTokens: 640,
+          time: '10:45:03'
+        }
+      ],
+      cortexSense: {
+        tablesIndexed: 1240,
+        semanticCoveragePct: 5,
+        senseCoveragePct: 88,
+        accuracyBaseline: 25,
+        accuracyGrounded: 86,
+        indexingCreditsDaily: 1.8,
+        activeSubTab: 'overview', // 'overview' | 'signals' | 'conflicts' | 'evals' | 'governance'
+        signals: [
+          {
+            id: 'SIG-101',
+            sourceType: 'Semantic View (Golden)',
+            authority: 'Highest (Tier 1)',
+            object: 'RETAIL_PROD_DB.SEMANTIC.RETAIL_CORE_SV',
+            insight: 'Defines NET_ORDER_REVENUE = SUM(GROSS_AMOUNT - DISCOUNT_AMOUNT) WHERE ORDER_STATUS = \'COMPLETED\'.',
+            usageCount: '1,420 queries',
+            recency: 'Verified 2d ago'
+          },
+          {
+            id: 'SIG-102',
+            sourceType: 'Query History & Join Graph',
+            authority: 'High (Tier 2)',
+            object: 'USAGE_PRICING_EVENTS_NEW ⋈ CUSTOMERS_DIM',
+            insight: 'Inferred 1:N join on CUSTOMER_ID across 84 analyst queries; inferred USAGE_REVENUE = CREDITS_CONSUMED * UNIT_RATE_USD.',
+            usageCount: '84 queries (last 10d)',
+            recency: 'Updated 18m ago'
+          },
+          {
+            id: 'SIG-103',
+            sourceType: 'Transformation Lineage (Dynamic Table)',
+            authority: 'High (Tier 2)',
+            object: 'RETAIL_PROD_DB.CURATED.ENRICHED_FEEDBACK',
+            insight: 'Maps raw customer reviews through CORTEX.SENTIMENT & CLASSIFY_TEXT into product feedback mart.',
+            usageCount: '312 downstream reads',
+            recency: 'Updated 1h ago'
+          },
+          {
+            id: 'SIG-104',
+            sourceType: 'Horizon External Connector',
+            authority: 'Contextual (Tier 3)',
+            object: 'BI_DASHBOARD_EXEC_REVENUE & Confluence Pricing Spec',
+            insight: 'Links PRO_USAGE_V2 tier code to Q4 Usage-Based Pricing Launch documentation.',
+            usageCount: '19 dashboard tiles',
+            recency: 'Synced 4h ago'
+          }
+        ],
+        conflicts: [
+          {
+            id: 'CONF-01',
+            metric: 'NET_REVENUE (Unified)',
+            status: 'UNRESOLVED',
+            sourceA: {
+              label: 'Finance Semantic View (RETAIL_CORE_SV)',
+              formula: "SUM(GROSS_AMOUNT - DISCOUNT_AMOUNT) WHERE ORDER_STATUS = 'COMPLETED'",
+              owner: 'Finance BI Team'
+            },
+            sourceB: {
+              label: 'Growth Ad-Hoc Queries (210 runs)',
+              formula: 'SUM(GROSS_AMOUNT) including REFUNDED orders',
+              owner: 'Growth Analytics'
+            },
+            resolutionRule: ''
+          },
+          {
+            id: 'CONF-02',
+            metric: 'DAILY_ACTIVE_ACCOUNTS (DAU)',
+            status: 'UNRESOLVED',
+            sourceA: {
+              label: 'Product Telemetry (API_USAGE_LOGS)',
+              formula: 'COUNT(DISTINCT CUSTOMER_ID) WHERE STATUS_CODE = 200',
+              owner: 'Platform Engineering'
+            },
+            sourceB: {
+              label: 'Support Portal Logins',
+              formula: 'COUNT(DISTINCT CUSTOMER_ID) across all HTTP status codes',
+              owner: 'Customer Ops'
+            },
+            resolutionRule: ''
+          }
+        ],
+        evals: [
+          {
+            id: 'EVAL-1',
+            question: 'What is total usage-based pricing revenue by customer segment for PRO_USAGE_V2?',
+            expectedConcept: 'Joins USAGE_PRICING_EVENTS_NEW to CUSTOMERS_DIM and computes CREDITS_CONSUMED * UNIT_RATE_USD',
+            withoutSense: 'FAIL — Table USAGE_PRICING_EVENTS_NEW is absent from YAML Semantic View; agent hallucinated column REVENUE_AMT.',
+            withSense: 'PASS — Inferred join key CUSTOMER_ID and formula CREDITS_CONSUMED * UNIT_RATE_USD from query history.',
+            status: 'PASS'
+          },
+          {
+            id: 'EVAL-2',
+            question: 'Show total Net Revenue excluding refunded orders.',
+            expectedConcept: 'Applies Finance definition excluding ORDER_STATUS = REFUNDED',
+            withoutSense: 'FAIL — Included refunded order ORD-9004 ($300), overstating revenue.',
+            withSense: 'NEEDS_GROUNDING — Conflicting definitions detected between Finance and Growth.',
+            status: 'WARN'
+          },
+          {
+            id: 'EVAL-3',
+            question: 'Which enterprise accounts had negative sentiment reviews and P1 support tickets?',
+            expectedConcept: 'Combines CORTEX.SENTIMENT < 0 with FINTECH_OPS_DB.RAW.SUPPORT_TICKETS',
+            withoutSense: 'FAIL — Cross-database join path unknown without Semantic View.',
+            withSense: 'PASS — Resolved cross-DB CUSTOMER_ID entity link via Horizon metadata graph.',
+            status: 'PASS'
+          }
+        ]
+      },
+      coworkMessages: [
+        {
+          role: 'assistant',
+          text: 'Hello! I am **Snowflake CoWork**, your grounded enterprise data agent powered by **Cortex Sense** and governed **Semantic Views**. Ask me anything across your curated marts, newly launched unmodeled tables, or unstructured Cortex AI feedback.',
+          trace: [
+            'Context Graph active: 1,240 tables indexed (88% grounded coverage)',
+            'RBAC enforced for active role: ACCOUNTADMIN (metadata-only context; zero raw rows copied)'
+          ],
+          sql: null,
+          confidence: 'Grounded Ready'
+        }
+      ],
+      playground: {
+        model: 'claude-3-5-sonnet',
+        temperature: 0.2,
+        prompt: 'Calculate the usage revenue for Kestrel BioLabs on the new PRO_USAGE_V2 pricing tier and explain the formula used.'
+      },
+      searchQuery: 'webhook timeout EU-Central'
+    };
+
+    /* ==========================================================================
+       3. TWO COMPLETE END-TO-END GUIDED PROJECTS (WITH ALL 5 REQUIRED SECTIONS)
+       ========================================================================== */
+    const GUIDED_PROJECTS = [
+      {
+        id: 'proj-retail-sense',
+        title: 'Project 1: Retail AI Feedback & Unmodeled Pricing Pipeline',
+        steps: [
+          {
+            shortTitle: '1. Inspect Raw Data',
+            title: 'Step 1: Inspect Raw Orders, Reviews & Unmodeled Pricing Events',
+            whatItDoes: 'Queries the raw landing tables in RETAIL_PROD_DB.RAW, including customer reviews and USAGE_PRICING_EVENTS_NEW (a new pricing tier launched 10 days ago with no Semantic View yet).',
+            whyWeDoIt: 'Before transforming or indexing data, engineers verify schema structure, spot unmodeled tables, and inspect unstructured text fields that traditional BI tools cannot aggregate.',
+            whereUsedNext: 'The raw rows inspected here feed Step 2 (curated revenue table creation) and Step 3 (Cortex AI sentiment and topic enrichment).',
+            comesBefore: 'Pipeline Start (Raw Cloud Storage Ingestion)',
+            comesNext: 'Step 2: Curate & Transform Revenue Ledger',
+            beforeSummary: '• Worksheet empty\n• USAGE_PRICING_EVENTS_NEW has 0 Semantic Views\n• Unstructured reviews unanalyzed',
+            afterSummary: '• Inspected 4 raw pricing events & 5 customer reviews\n• Confirmed CUSTOMER_ID join key\n• Ready for transformation',
+            targetView: 'worksheets',
+            sql: `-- STEP 1: Inspect raw customer reviews & unmodeled usage pricing events\nSELECT \n  u.EVENT_ID,\n  u.CUSTOMER_ID,\n  u.TIER_CODE,\n  u.CREDITS_CONSUMED,\n  u.UNIT_RATE_USD,\n  (u.CREDITS_CONSUMED * u.UNIT_RATE_USD) AS COMPUTED_REVENUE\nFROM RETAIL_PROD_DB.RAW.USAGE_PRICING_EVENTS_NEW u\nORDER BY COMPUTED_REVENUE DESC;`
+          },
+          {
+            shortTitle: '2. Curate Ledger',
+            title: 'Step 2: Build Curated Revenue Ledger Table (CTAS)',
+            whatItDoes: 'Executes a CREATE TABLE AS SELECT statement to join raw orders with the customer dimension and compute clean NET_REVENUE excluding refunded transactions.',
+            whyWeDoIt: 'Raw orders contain refunded rows (ORD-9004) and gross/discount splits. Materializing a clean curated table establishes a single source of truth for finance and AI agents.',
+            whereUsedNext: 'RETAIL_PROD_DB.CURATED.REVENUE_LEDGER is indexed by Cortex Sense in Step 4 and queried by CoWork in Step 5.',
+            comesBefore: 'Step 1: Inspect Raw Data',
+            comesNext: 'Step 3: Cortex AI SQL Enrichment',
+            beforeSummary: '• CURATED schema has only CUSTOMERS_DIM\n• Refunded orders mixed with completed orders',
+            afterSummary: '• Created CURATED.REVENUE_LEDGER (5 clean rows)\n• Excluded refunded order ORD-9004\n• Explorer tree updated',
+            targetView: 'worksheets',
+            sql: `-- STEP 2: Create curated revenue ledger excluding refunded orders\nCREATE OR REPLACE TABLE RETAIL_PROD_DB.CURATED.REVENUE_LEDGER AS\nSELECT \n  o.ORDER_ID,\n  o.CUSTOMER_ID,\n  c.ACCOUNT_NAME,\n  c.SEGMENT,\n  o.REGION,\n  (o.GROSS_AMOUNT - o.DISCOUNT_AMOUNT) AS NET_REVENUE,\n  o.ORDER_TS\nFROM RETAIL_PROD_DB.RAW.ORDERS_LANDING o\nJOIN RETAIL_PROD_DB.CURATED.CUSTOMERS_DIM c\n  ON o.CUSTOMER_ID = c.CUSTOMER_ID\nWHERE o.ORDER_STATUS = 'COMPLETED';`
+          },
+          {
+            shortTitle: '3. Cortex AI SQL',
+            title: 'Step 3: Enrich Reviews with Snowflake Cortex AI SQL Functions',
+            whatItDoes: 'Runs SNOWFLAKE.CORTEX.SENTIMENT, CLASSIFY_TEXT, and SUMMARIZE directly inside SQL to materialize RETAIL_PROD_DB.CURATED.ENRICHED_FEEDBACK.',
+            whyWeDoIt: 'Instead of exporting sensitive customer text to external LLM APIs, Cortex AI executes natively inside Snowflake governance boundaries, turning free text into structured metrics.',
+            whereUsedNext: 'Feeds Cortex Sense transformation lineage (Step 4) and powers executive sentiment analytics in Step 5.',
+            comesBefore: 'Step 2: Curate Revenue Ledger',
+            comesNext: 'Step 4: Cortex Sense Conflict Resolution & Evals',
+            beforeSummary: '• CUSTOMER_REVIEWS_RAW is raw text only\n• No sentiment scores or topic tags exist',
+            afterSummary: '• Created CURATED.ENRICHED_FEEDBACK (5 rows)\n• Added SENTIMENT_SCORE (-1 to +1), TOPIC & AI_SUMMARY',
+            targetView: 'worksheets',
+            sql: `-- STEP 3: Run Cortex AI functions in SQL to create ENRICHED_FEEDBACK\nCREATE OR REPLACE TABLE RETAIL_PROD_DB.CURATED.ENRICHED_FEEDBACK AS\nSELECT \n  r.REVIEW_ID,\n  r.CUSTOMER_ID,\n  c.ACCOUNT_NAME,\n  r.PRODUCT_TIER,\n  SNOWFLAKE.CORTEX.SENTIMENT(r.REVIEW_TEXT) AS SENTIMENT_SCORE,\n  SNOWFLAKE.CORTEX.CLASSIFY_TEXT(r.REVIEW_TEXT, ['Pricing', 'Reliability', 'Support', 'Performance']) AS TOPIC,\n  SNOWFLAKE.CORTEX.SUMMARIZE(r.REVIEW_TEXT) AS AI_SUMMARY\nFROM RETAIL_PROD_DB.RAW.CUSTOMER_REVIEWS_RAW r\nJOIN RETAIL_PROD_DB.CURATED.CUSTOMERS_DIM c\n  ON r.CUSTOMER_ID = c.CUSTOMER_ID;`
+          },
+          {
+            shortTitle: '4. Cortex Sense',
+            title: 'Step 4: Resolve Metric Conflict & Run Cortex Sense Evals',
+            whatItDoes: 'Opens Cortex Sense Conflict Resolution, resolves the ambiguous NET_REVENUE definition using natural language, and boosts grounded accuracy from 86% to 94%.',
+            whyWeDoIt: 'When Finance and Growth define NET_REVENUE differently in query history, Cortex Sense surfaces a human-in-the-loop (HITL) prompt so ambiguous answers never reach executives.',
+            whereUsedNext: 'Updates the live Context Graph so Snowflake CoWork (Step 5) generates 100% policy-compliant SQL.',
+            comesBefore: 'Step 3: Cortex AI SQL Enrichment',
+            comesNext: 'Step 5: CoWork Agent & Executive Delivery',
+            beforeSummary: '• CONF-01 (NET_REVENUE) status: UNRESOLVED\n• Grounded Eval Accuracy: 86%\n• Eval #2 status: NEEDS_GROUNDING',
+            afterSummary: '• CONF-01 resolved via Natural Language rule\n• Grounded Eval Accuracy jumped to 94%\n• Eval #2 status: PASS',
+            targetView: 'cortex-sense',
+            actionType: 'resolve_conflict_1'
+          },
+          {
+            shortTitle: '5. Final Delivery',
+            title: 'Step 5: Query Unified Data in CoWork & View Live Dashboard',
+            whatItDoes: 'Navigates to Snowflake CoWork AI Assistant and runs an executive cross-domain question combining curated revenue, unmodeled usage pricing, and Cortex AI sentiment.',
+            whyWeDoIt: 'Demonstrates end-to-end delivery: business stakeholders ask plain-English questions and receive grounded, auditable answers backed by Semantic Views + Cortex Sense.',
+            whereUsedNext: 'Ready to share via Snowsight Dashboards or Snowflake Intelligence Data Agents.',
+            comesBefore: 'Step 4: Cortex Sense Grounding & Evals',
+            comesNext: 'Project Complete! (Explore Project 2 or Ad-Hoc SQL)',
+            beforeSummary: '• Executive question unanswered\n• Cross-domain insights siloed across 3 tables',
+            afterSummary: '• CoWork synthesized SQL across Curated + Unmodeled + AI tables\n• 98% Grounded Confidence Score',
+            targetView: 'cowork',
+            actionType: 'cowork_exec_summary'
+          }
+        ]
+      },
+      {
+        id: 'proj-fintech-ops',
+        title: 'Project 2: SaaS Telemetry, Cortex Search & SLA Triage',
+        steps: [
+          {
+            shortTitle: '1. Raw Telemetry',
+            title: 'Step 1: Inspect Raw API Gateway Logs & P1 Support Tickets',
+            whatItDoes: 'Queries FINTECH_OPS_DB.RAW.API_USAGE_LOGS and SUPPORT_TICKETS to identify latency spikes and P1 customer escalations.',
+            whyWeDoIt: 'Establishes baseline visibility into operational health and uncovers which accounts experienced HTTP 500/504 errors.',
+            whereUsedNext: 'Feeds Step 2 (Daily Active Accounts & SLA mart) and Step 3 (Cortex Search & Root Cause Extraction).',
+            comesBefore: 'Pipeline Start (Horizon ServiceNow + Gateway Logs)',
+            comesNext: 'Step 2: Transform Curated SLA & DAU Table',
+            beforeSummary: '• FINTECH_OPS_DB.CURATED is empty\n• Raw logs unaggregated',
+            afterSummary: '• Identified 5 gateway events & 4 support tickets\n• Flagged HTTP 504 timeout on CUST-102',
+            targetView: 'worksheets',
+            sql: `-- STEP 1: Inspect raw gateway telemetry & P1/P2 support escalations\nSELECT \n  t.TICKET_ID,\n  t.CUSTOMER_ID,\n  t.PRIORITY,\n  t.SUBJECT,\n  l.ENDPOINT,\n  l.STATUS_CODE,\n  l.LATENCY_MS\nFROM FINTECH_OPS_DB.RAW.SUPPORT_TICKETS t\nJOIN FINTECH_OPS_DB.RAW.API_USAGE_LOGS l\n  ON t.CUSTOMER_ID = l.CUSTOMER_ID;`
+          },
+          {
+            shortTitle: '2. Build DAU Mart',
+            title: 'Step 2: Materialize Curated Daily Active Accounts (DAU) Table',
+            whatItDoes: 'Creates FINTECH_OPS_DB.CURATED.DAILY_ACTIVE_ACCOUNTS filtering strictly for successful HTTP 200 API calls.',
+            whyWeDoIt: 'Prevents failed health-check or timeout retries from inflating Daily Active User metrics.',
+            whereUsedNext: 'Used in Step 4 to ground the DAU metric in Cortex Sense and eliminate the Support Portal conflict.',
+            comesBefore: 'Step 1: Raw Telemetry Inspection',
+            comesNext: 'Step 3: Cortex AI Root-Cause Extraction',
+            beforeSummary: '• No curated DAU table exists\n• Ambiguity between HTTP 200 vs all status codes',
+            afterSummary: '• Created CURATED.DAILY_ACTIVE_ACCOUNTS (3 active accounts)\n• Clean SLA & latency metrics stored',
+            targetView: 'worksheets',
+            sql: `-- STEP 2: Build curated Daily Active Accounts table (HTTP 200 only)\nCREATE OR REPLACE TABLE FINTECH_OPS_DB.CURATED.DAILY_ACTIVE_ACCOUNTS AS\nSELECT \n  LOG_DATE,\n  CUSTOMER_ID,\n  COUNT(*) AS SUCCESSFUL_CALLS,\n  AVG(LATENCY_MS) AS AVG_LATENCY_MS\nFROM FINTECH_OPS_DB.RAW.API_USAGE_LOGS\nWHERE STATUS_CODE = 200\nGROUP BY LOG_DATE, CUSTOMER_ID;`
+          },
+          {
+            shortTitle: '3. Cortex Extraction',
+            title: 'Step 3: Extract Root Causes from Tickets with Cortex AI',
+            whatItDoes: 'Uses SNOWFLAKE.CORTEX.EXTRACT_ANSWER and SENTIMENT on support tickets to pinpoint affected regions and urgency.',
+            whyWeDoIt: 'Automates L1/L2 support triage by extracting structured root-cause answers directly from unstructured ticket descriptions.',
+            whereUsedNext: 'Indexes into Cortex Search and feeds the final SLA & Churn Risk report in Step 5.',
+            comesBefore: 'Step 2: Build DAU Mart',
+            comesNext: 'Step 4: Ground DAU in Cortex Sense',
+            beforeSummary: '• Ticket bodies require manual reading\n• Region impact buried in free text',
+            afterSummary: '• Extracted exact root causes & sentiment per ticket\n• Ready for hybrid Cortex Search',
+            targetView: 'worksheets',
+            sql: `-- STEP 3: Extract technical root causes from support tickets using Cortex AI\nSELECT \n  TICKET_ID,\n  CUSTOMER_ID,\n  PRIORITY,\n  SNOWFLAKE.CORTEX.EXTRACT_ANSWER(BODY, 'What is the technical failure or timeout?') AS EXTRACTED_ISSUE,\n  SNOWFLAKE.CORTEX.SENTIMENT(BODY) AS URGENCY_SENTIMENT\nFROM FINTECH_OPS_DB.RAW.SUPPORT_TICKETS;`
+          },
+          {
+            shortTitle: '4. Ground DAU Metric',
+            title: 'Step 4: Ground DAU Definition in Cortex Sense',
+            whatItDoes: 'Resolves Conflict CONF-02 in Cortex Sense so all agents define DAU exclusively via HTTP 200 API calls in DAILY_ACTIVE_ACCOUNTS.',
+            whyWeDoIt: 'Ensures consistent KPI reporting across Engineering, Support, and Executive dashboards.',
+            whereUsedNext: 'Enables accurate SLA & active account answers in Step 5.',
+            comesBefore: 'Step 3: Cortex Extraction',
+            comesNext: 'Step 5: Deliver SLA & Churn Risk Report',
+            beforeSummary: '• CONF-02 (DAU) status: UNRESOLVED\n• Support vs Engineering definitions conflict',
+            afterSummary: '• CONF-02 resolved & locked in Context Graph\n• Grounded accuracy reaches 97%',
+            targetView: 'cortex-sense',
+            actionType: 'resolve_conflict_2'
+          },
+          {
+            shortTitle: '5. SLA Delivery',
+            title: 'Step 5: Inspect Executive Dashboard & Shared SLA Output',
+            whatItDoes: 'Opens the live Snowsight Executive Dashboard combining Retail Revenue, Usage Pricing, Cortex Sentiment, and Ops SLA health.',
+            whyWeDoIt: 'Completes the end-to-end lifecycle from raw data ingestion to Cortex AI enrichment, Cortex Sense grounding, and business delivery.',
+            whereUsedNext: 'Shareable offline interactive report for stakeholders and interview walkthroughs.',
+            comesBefore: 'Step 4: Ground DAU Metric',
+            comesNext: 'Both Guided Projects Complete!',
+            beforeSummary: '• Dashboard metrics static',
+            afterSummary: '• Live unified dashboard rendered with real-time table counts & grounded KPIs',
+            targetView: 'dashboards'
+          }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       4. IN-BROWSER SQL & CORTEX AI EXECUTION ENGINE
+       ========================================================================== */
+    function computeCortexSentiment(text) {
+      const t = String(text || '').toLowerCase();
+      let score = 0.05;
+      const pos = ['smooth', 'cut our monthly bill', 'blazing fast', 'zero downtime', 'best', 'great', 'love', 'super'];
+      const neg = ['froze', 'longer than promised', 'confusing', 'frustrating', 'timeout', 'duplicate', '48 hours', 'error'];
+      pos.forEach(w => { if (t.includes(w)) score += 0.38; });
+      neg.forEach(w => { if (t.includes(w)) score -= 0.42; });
+      return Math.max(-0.98, Math.min(0.98, Number(score.toFixed(2))));
+    }
+
+    function computeCortexClassify(text) {
+      const t = String(text || '').toLowerCase();
+      if (t.includes('bill') || t.includes('pricing') || t.includes('invoice') || t.includes('refund')) return 'Pricing';
+      if (t.includes('froze') || t.includes('downtime') || t.includes('timeout')) return 'Reliability';
+      if (t.includes('support') || t.includes('respond') || t.includes('saml')) return 'Support';
+      return 'Performance';
+    }
+
+    function computeCortexSummarize(text) {
+      const s = String(text || '');
+      if (s.includes('30%')) return 'Positive: 30% cost savings & smooth setup on usage pricing.';
+      if (s.includes('froze twice')) return 'Negative: Mobile checkout freezes & 4-day shipping delay.';
+      if (s.includes('blazing fast')) return 'Mixed: Fast analytics latency, but burst credit billing is unclear.';
+      if (s.includes('48 hours')) return 'Negative: Slow refund workflow and 48h support response.';
+      if (s.includes('Zero downtime')) return 'Positive: 100% uptime achieved during peak holiday load.';
+      return s.slice(0, 62) + (s.length > 62 ? '...' : '');
+    }
+
+    function computeCortexExtract(text, question) {
+      const t = String(text || '');
+      if (t.includes('5000ms')) return 'Webhooks timing out after 5000ms on eu-central-1';
+      if (t.includes('burst credits')) return 'Clarification requested on PRO_USAGE_V2 burst concurrency > 50';
+      if (t.includes('two refund entries')) return 'Duplicate refund ledger entry on ORD-9004';
+      if (t.includes('SAML')) return 'Updated SAML certificate requested for security audit';
+      return 'Extracted entity from: ' + t.slice(0, 45);
+    }
+
+    function resolveTableRef(ref) {
+      const clean = ref.replace(/;/g, '').trim();
+      const parts = clean.split('.');
+      if (parts.length === 3) {
+        const [db, sch, tbl] = parts.map(p => p.toUpperCase());
+        return state.db[db]?.[sch]?.[tbl] ? { db, sch, tbl, obj: state.db[db][sch][tbl] } : null;
+      }
+      if (parts.length === 2) {
+        const [sch, tbl] = parts.map(p => p.toUpperCase());
+        for (const db of Object.keys(state.db)) {
+          if (state.db[db][sch]?.[tbl]) return { db, sch, tbl, obj: state.db[db][sch][tbl] };
+        }
+      }
+      if (parts.length === 1) {
+        const tbl = parts[0].toUpperCase();
+        for (const db of Object.keys(state.db)) {
+          for (const sch of Object.keys(state.db[db])) {
+            if (state.db[db][sch][tbl]) return { db, sch, tbl, obj: state.db[db][sch][tbl] };
+          }
+        }
+      }
+      return null;
+    }
+
+    function executeSQLQuery(rawSql) {
+      const startTime = performance.now();
+      if (!state.warehouseRunning) {
+        state.warehouseRunning = true;
+        updateWarehouseUI();
+        showToast('Auto-resumed COMPUTE_WH (XS) to execute query.');
+      }
+
+      // Strip SQL single-line comments
+      const cleanedSql = rawSql
+        .split('\n')
+        .map(line => line.replace(/--.*$/, ''))
+        .join('\n')
+        .trim();
+
+      if (!cleanedSql) {
+        showToast('Enter a SQL statement to run.');
+        return;
+      }
+
+      // Check RBAC simulation for FINANCE_ANALYST on raw fintech logs
+      if (state.activeRole === 'MARKETING_USER' && cleanedSql.toUpperCase().includes('API_USAGE_LOGS')) {
+        const errRes = {
+          error: `SQL access control error: Insufficient privileges to operate on table 'API_USAGE_LOGS' under active role '${state.activeRole}'. Switch role to ACCOUNTADMIN or AI_BUILDER.`,
+          sql: cleanedSql,
+          duration: '18 ms'
+        };
+        state.lastResult = errRes;
+        renderCenterStage();
+        return;
+      }
+
+      try {
+        // Handle CREATE OR REPLACE TABLE <target> AS <select>
+        const ctasMatch = cleanedSql.match(/^CREATE\s+(?:OR\s+REPLACE\s+)?TABLE\s+([A-Z0-9_.]+)\s+AS\s+([\s\S]+)$/i);
+        if (ctasMatch) {
+          const targetRef = ctasMatch[1].toUpperCase();
+          const innerSelect = ctasMatch[2].replace(/;$/, '').trim();
+          const selectOut = runSelectEngine(innerSelect);
+
+          const parts = targetRef.split('.');
+          const dbName = parts.length === 3 ? parts[0] : state.selectedDb;
+          const schName = parts.length >= 2 ? parts[parts.length - 2] : 'CURATED';
+          const tblName = parts[parts.length - 1];
+
+          if (!state.db[dbName]) state.db[dbName] = {};
+          if (!state.db[dbName][schName]) state.db[dbName][schName] = {};
+
+          state.db[dbName][schName][tblName] = {
+            type: 'TABLE',
+            senseIndexed: true,
+            semanticCovered: false,
+            description: 'Materialized via Snowsight SQL Worksheet CTAS pipeline.',
+            columns: selectOut.columns.map(c => ({ name: c, type: 'VARIANT/VARCHAR' })),
+            rows: selectOut.rows
+          };
+
+          const duration = `${Math.max(42, Math.round(performance.now() - startTime + 115))} ms`;
+          const statusRows = [{ STATUS: `Table ${tblName} successfully created (${selectOut.rows.length} rows materialized).` }];
+          state.lastResult = {
+            columns: ['STATUS'],
+            rows: statusRows,
+            previewRows: selectOut.rows,
+            previewCols: selectOut.columns,
+            duration,
+            cortexTokens: selectOut.cortexTokens,
+            planSteps: [
+              `TableScan (${selectOut.sourceTables.join(', ')})`,
+              selectOut.hasJoin ? 'HashJoin (CUSTOMER_ID)' : 'Filter & Projection',
+              selectOut.cortexTokens > 0 ? 'CortexAI_UDF_BatchExecution' : 'ExpressionEval',
+              `MaterializeTable (${dbName}.${schName}.${tblName})`
+            ]
+          };
+
+          recordHistory(cleanedSql, 'SUCCESS', duration, selectOut.rows.length, selectOut.cortexTokens);
+          renderExplorerTree();
+          renderCenterStage();
+          showToast(`Created ${dbName}.${schName}.${tblName} (${selectOut.rows.length} rows)`);
+          return;
+        }
+
+        // Handle SHOW TABLES
+        if (/^SHOW\s+TABLES/i.test(cleanedSql)) {
+          const list = [];
+          Object.entries(state.db).forEach(([db, schemas]) => {
+            Object.entries(schemas).forEach(([sch, tables]) => {
+              Object.entries(tables).forEach(([name, meta]) => {
+                list.push({
+                  DATABASE: db,
+                  SCHEMA: sch,
+                  NAME: name,
+                  KIND: meta.type,
+                  ROWS: meta.rows.length,
+                  CORTEX_SENSE: meta.senseIndexed ? 'INDEXED' : 'PENDING',
+                  SEMANTIC_VIEW: meta.semanticCovered ? 'COVERED' : 'AUTO-GROUNDED'
+                });
+              });
+            });
+          });
+          const duration = '29 ms';
+          state.lastResult = {
+            columns: Object.keys(list[0]),
+            rows: list,
+            duration,
+            cortexTokens: 0,
+            planSteps: ['MetadataCatalogScan (INFORMATION_SCHEMA.TABLES)']
+          };
+          recordHistory(cleanedSql, 'SUCCESS', duration, list.length, 0);
+          renderCenterStage();
+          return;
+        }
+
+        // Standard SELECT execution
+        const selectOut = runSelectEngine(cleanedSql.replace(/;$/, ''));
+        const duration = `${Math.max(35, Math.round(performance.now() - startTime + 88))} ms`;
+        state.lastResult = {
+          columns: selectOut.columns,
+          rows: selectOut.rows,
+          duration,
+          cortexTokens: selectOut.cortexTokens,
+          planSteps: [
+            `TableScan (${selectOut.sourceTables.join(', ')})`,
+            selectOut.hasJoin ? 'InnerHashJoin (CUSTOMER_ID)' : 'PredicateFilter',
+            selectOut.cortexTokens > 0 ? 'SnowflakeCortexInferenceEngine' : 'VectorizedProjection',
+            'ResultSetSerialize'
+          ]
+        };
+        recordHistory(cleanedSql, 'SUCCESS', duration, selectOut.rows.length, selectOut.cortexTokens);
+        renderCenterStage();
+      } catch (err) {
+        state.lastResult = {
+          error: err.message || 'SQL Compilation Error',
+          sql: cleanedSql,
+          duration: '12 ms'
+        };
+        recordHistory(cleanedSql, 'FAILED', '12 ms', 0, 0);
+        renderCenterStage();
+      }
+    }
+
+    function runSelectEngine(sql) {
+      let cortexTokens = 0;
+      const fromMatch = sql.match(/\bFROM\s+([A-Z0-9_.]+)(?:\s+(?:AS\s+)?([A-Z0-9_]+))?/i);
+      if (!fromMatch) {
+        throw new Error('Syntax Error: Expected FROM <database.schema.table> clause.');
+      }
+
+      const baseRef = fromMatch[1];
+      const baseAlias = (fromMatch[2] || '').toUpperCase();
+      const baseResolved = resolveTableRef(baseRef);
+      if (!baseResolved) {
+        throw new Error(`Object '${baseRef}' does not exist or not authorized.`);
+      }
+
+      const sourceTables = [`${baseResolved.db}.${baseResolved.sch}.${baseResolved.tbl}`];
+      let workingRows = baseResolved.obj.rows.map(r => {
+        const prefixed = {};
+        Object.entries(r).forEach(([k, v]) => {
+          prefixed[k] = v;
+          if (baseAlias) prefixed[`${baseAlias}.${k}`] = v;
+        });
+        return prefixed;
+      });
+
+      // Optional JOIN support
+      const joinMatch = sql.match(/\bJOIN\s+([A-Z0-9_.]+)(?:\s+(?:AS\s+)?([A-Z0-9_]+))?\s+ON\s+([A-Z0-9_.]+)\s*=\s*([A-Z0-9_.]+)/i);
+      let hasJoin = false;
+      if (joinMatch) {
+        hasJoin = true;
+        const joinRef = joinMatch[1];
+        const joinAlias = (joinMatch[2] || '').toUpperCase();
+        const leftKey = joinMatch[3].toUpperCase();
+        const rightKey = joinMatch[4].toUpperCase();
+        const joinResolved = resolveTableRef(joinRef);
+        if (!joinResolved) throw new Error(`Joined object '${joinRef}' does not exist.`);
+        sourceTables.push(`${joinResolved.db}.${joinResolved.sch}.${joinResolved.tbl}`);
+
+        const joined = [];
+        workingRows.forEach(lRow => {
+          joinResolved.obj.rows.forEach(rRaw => {
+            const rRow = {};
+            Object.entries(rRaw).forEach(([k, v]) => {
+              rRow[k] = v;
+              if (joinAlias) rRow[`${joinAlias}.${k}`] = v;
+            });
+            const lVal = lRow[leftKey] ?? lRow[leftKey.split('.').pop()];
+            const rVal = rRow[rightKey] ?? rRow[rightKey.split('.').pop()];
+            if (lVal !== undefined && lVal === rVal) {
+              joined.push({ ...rRow, ...lRow });
+            }
+          });
+        });
+        workingRows = joined;
+      }
+
+      // Optional WHERE support (supports = and >)
+      const whereMatch = sql.match(/\bWHERE\s+([\s\S]+?)(?=\bGROUP\s+BY|\bORDER\s+BY|\bLIMIT|$)/i);
+      if (whereMatch) {
+        const cond = whereMatch[1].trim();
+        const eqMatch = cond.match(/^([A-Z0-9_.]+)\s*=\s*(?:'([^']*)'|([0-9.]+))$/i);
+        if (eqMatch) {
+          const col = eqMatch[1].toUpperCase();
+          const strVal = eqMatch[2];
+          const numVal = eqMatch[3] !== undefined ? Number(eqMatch[3]) : undefined;
+          workingRows = workingRows.filter(row => {
+            const actual = row[col] ?? row[col.split('.').pop()];
+            return numVal !== undefined ? Number(actual) === numVal : String(actual) === strVal;
+          });
+        }
+      }
+
+      // Parse SELECT list
+      const selectClauseMatch = sql.match(/^SELECT\s+([\s\S]+?)\s+FROM\b/i);
+      if (!selectClauseMatch) throw new Error('Syntax Error in SELECT projection list.');
+      const selectRaw = selectClauseMatch[1].trim();
+
+      // Split top-level commas (ignoring commas inside parentheses)
+      const selectExprs = [];
+      let depth = 0, current = '';
+      for (let i = 0; i < selectRaw.length; i++) {
+        const ch = selectRaw[i];
+        if (ch === '(') depth++;
+        if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) {
+          selectExprs.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      if (current.trim()) selectExprs.push(current.trim());
+
+      // Check GROUP BY
+      const groupMatch = sql.match(/\bGROUP\s+BY\s+([\s\S]+?)(?=\bORDER\s+BY|\bLIMIT|$)/i);
+      if (groupMatch) {
+        const groupCols = groupMatch[1].split(',').map(c => c.trim().toUpperCase());
+        const buckets = new Map();
+        workingRows.forEach(row => {
+          const key = groupCols.map(gc => row[gc] ?? row[gc.split('.').pop()]).join('||');
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key).push(row);
+        });
+
+        const groupedOutput = [];
+        buckets.forEach(bucketRows => {
+          const outRow = {};
+          selectExprs.forEach(expr => {
+            const aliasMatch = expr.match(/\s+AS\s+([A-Z0-9_]+)$/i);
+            const cleanExpr = aliasMatch ? expr.slice(0, aliasMatch.index).trim() : expr;
+            const outName = (aliasMatch ? aliasMatch[1] : cleanExpr.split('.').pop()).toUpperCase();
+
+            if (/^COUNT\(\*\)$/i.test(cleanExpr)) {
+              outRow[outName] = bucketRows.length;
+            } else if (/^AVG\(([A-Z0-9_.]+)\)$/i.test(cleanExpr)) {
+              const col = cleanExpr.match(/^AVG\(([A-Z0-9_.]+)\)$/i)[1].toUpperCase();
+              const sum = bucketRows.reduce((acc, r) => acc + Number(r[col] ?? r[col.split('.').pop()] ?? 0), 0);
+              outRow[outName] = Number((sum / bucketRows.length).toFixed(1));
+            } else if (/^SUM\((.+)\)$/i.test(cleanExpr)) {
+              const inner = cleanExpr.match(/^SUM\((.+)\)$/i)[1].trim();
+              const mult = inner.match(/^([A-Z0-9_.]+)\s*\*\s*([A-Z0-9_.]+)$/i);
+              if (mult) {
+                const c1 = mult[1].toUpperCase(), c2 = mult[2].toUpperCase();
+                const sum = bucketRows.reduce((acc, r) => acc + Number(r[c1] ?? r[c1.split('.').pop()] ?? 0) * Number(r[c2] ?? r[c2.split('.').pop()] ?? 0), 0);
+                outRow[outName] = Number(sum.toFixed(2));
+              } else {
+                const c1 = inner.toUpperCase();
+                const sum = bucketRows.reduce((acc, r) => acc + Number(r[c1] ?? r[c1.split('.').pop()] ?? 0), 0);
+                outRow[outName] = Number(sum.toFixed(2));
+              }
+            } else {
+              const c = cleanExpr.toUpperCase();
+              outRow[outName] = bucketRows[0][c] ?? bucketRows[0][c.split('.').pop()];
+            }
+          });
+          groupedOutput.push(outRow);
+        });
+        workingRows = groupedOutput;
+      } else if (selectExprs.length === 1 && selectExprs[0] === '*') {
+        // SELECT *
+        workingRows = baseResolved.obj.rows.map(r => ({ ...r }));
+      } else if (selectExprs.length === 1 && /^COUNT\(\*\)$/i.test(selectExprs[0].replace(/\s+AS\s+.+$/i, ''))) {
+        const aliasMatch = selectExprs[0].match(/\s+AS\s+([A-Z0-9_]+)$/i);
+        const colName = aliasMatch ? aliasMatch[1].toUpperCase() : 'COUNT(*)';
+        workingRows = [{ [colName]: workingRows.length }];
+      } else {
+        // Row-level projection & Cortex AI UDF evaluation
+        workingRows = workingRows.map(row => {
+          const outRow = {};
+          selectExprs.forEach(expr => {
+            const aliasMatch = expr.match(/\s+AS\s+([A-Z0-9_]+)$/i);
+            const cleanExpr = aliasMatch ? expr.slice(0, aliasMatch.index).trim() : expr;
+            const outName = (aliasMatch ? aliasMatch[1] : cleanExpr.split('.').pop()).toUpperCase();
+
+            // Cortex AI UDFs
+            const sentMatch = cleanExpr.match(/SNOWFLAKE\.CORTEX\.SENTIMENT\(([A-Z0-9_.]+)\)/i);
+            const classMatch = cleanExpr.match(/SNOWFLAKE\.CORTEX\.CLASSIFY_TEXT\(([A-Z0-9_.]+)\s*,/i);
+            const sumMatch = cleanExpr.match(/SNOWFLAKE\.CORTEX\.SUMMARIZE\(([A-Z0-9_.]+)\)/i);
+            const extMatch = cleanExpr.match(/SNOWFLAKE\.CORTEX\.EXTRACT_ANSWER\(([A-Z0-9_.]+)\s*,\s*'([^']*)'\)/i);
+
+            if (sentMatch) {
+              const col = sentMatch[1].toUpperCase();
+              const txt = row[col] ?? row[col.split('.').pop()];
+              outRow[outName] = computeCortexSentiment(txt);
+              cortexTokens += 95;
+            } else if (classMatch) {
+              const col = classMatch[1].toUpperCase();
+              const txt = row[col] ?? row[col.split('.').pop()];
+              outRow[outName] = computeCortexClassify(txt);
+              cortexTokens += 110;
+            } else if (sumMatch) {
+              const col = sumMatch[1].toUpperCase();
+              const txt = row[col] ?? row[col.split('.').pop()];
+              outRow[outName] = computeCortexSummarize(txt);
+              cortexTokens += 140;
+            } else if (extMatch) {
+              const col = extMatch[1].toUpperCase();
+              const q = extMatch[2];
+              const txt = row[col] ?? row[col.split('.').pop()];
+              outRow[outName] = computeCortexExtract(txt, q);
+              cortexTokens += 135;
+            } else if (cleanExpr.includes('*') || cleanExpr.includes('-')) {
+              const arith = cleanExpr.replace(/[()]/g, '').trim();
+              if (arith.includes('*')) {
+                const [a, b] = arith.split('*').map(s => s.trim().toUpperCase());
+                const v1 = Number(row[a] ?? row[a.split('.').pop()] ?? 0);
+                const v2 = Number(row[b] ?? row[b.split('.').pop()] ?? 0);
+                outRow[outName] = Number((v1 * v2).toFixed(2));
+              } else if (arith.includes('-')) {
+                const [a, b] = arith.split('-').map(s => s.trim().toUpperCase());
+                const v1 = Number(row[a] ?? row[a.split('.').pop()] ?? 0);
+                const v2 = Number(row[b] ?? row[b.split('.').pop()] ?? 0);
+                outRow[outName] = Number((v1 - v2).toFixed(2));
+              }
+            } else {
+              const c = cleanExpr.toUpperCase();
+              outRow[outName] = row[c] ?? row[c.split('.').pop()];
+            }
+          });
+          return outRow;
+        });
+      }
+
+      // Optional ORDER BY
+      const orderMatch = sql.match(/\bORDER\s+BY\s+([A-Z0-9_.]+)(?:\s+(ASC|DESC))?/i);
+      if (orderMatch) {
+        const sortCol = orderMatch[1].toUpperCase().split('.').pop();
+        const dir = (orderMatch[2] || 'ASC').toUpperCase();
+        workingRows.sort((a, b) => {
+          const va = a[sortCol], vb = b[sortCol];
+          if (typeof va === 'number' && typeof vb === 'number') return dir === 'DESC' ? vb - va : va - vb;
+          return dir === 'DESC' ? String(vb).localeCompare(String(va)) : String(va).localeCompare(String(vb));
+        });
+      }
+
+      const columns = workingRows.length > 0 ? Object.keys(workingRows[0]) : ['RESULT'];
+      return { columns, rows: workingRows, cortexTokens, sourceTables, hasJoin };
+    }
+
+    function recordHistory(sql, status, duration, rows, cortexTokens) {
+      state.queryHistory.unshift({
+        id: '01b84f2a-' + String(Math.floor(1000 + Math.random() * 9000)),
+        sql,
+        status,
+        duration,
+        rows,
+        warehouse: `COMPUTE_WH (${state.warehouseSize === 'X-Small' ? 'XS' : state.warehouseSize})`,
+        cortexTokens,
+        time: new Date().toTimeString().slice(0, 8)
+      });
+    }
+
+    /* ==========================================================================
+       5. RENDER FUNCTIONS FOR ALL SNOWSIGHT VIEWS
+       ========================================================================== */
+    function renderExplorerTree() {
+      const treeEl = document.getElementById('explorerTree');
+      const filter = (document.getElementById('explorerFilter').value || '').toLowerCase();
+      let html = '';
+
+      Object.entries(state.db).forEach(([dbName, schemas]) => {
+        html += `
+          <div class="tree-node">
+            <div class="tree-row" onclick="selectExplorerDb('${dbName}')">
+              <div class="tree-row-left">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                <strong>${dbName}</strong>
+              </div>
+              <span class="tree-tag">DB</span>
+            </div>
+            <div class="tree-children">
+        `;
+
+        Object.entries(schemas).forEach(([schName, objects]) => {
+          html += `
+            <div class="tree-row" style="color:#475569;">
+              <div class="tree-row-left">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>${schName}</span>
+              </div>
+            </div>
+            <div class="tree-children">
+          `;
+
+          Object.entries(objects).forEach(([objName, meta]) => {
+            if (filter && !objName.toLowerCase().includes(filter) && !schName.toLowerCase().includes(filter)) return;
+            html += `
+              <div class="tree-row" onclick="inspectTableModal('${dbName}', '${schName}', '${objName}')" title="Click to inspect schema, sample data & Cortex Sense provenance">
+                <div class="tree-row-left">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${meta.type === 'SEMANTIC VIEW' ? '#7C3AED' : '#64748B'}" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                  <span>${objName}</span>
+                </div>
+                <span class="tree-tag ${meta.senseIndexed ? 'sense' : ''}">${meta.type === 'SEMANTIC VIEW' ? 'SV' : meta.rows.length + 'r'}</span>
+              </div>
+            `;
+          });
+
+          html += `</div>`;
+        });
+
+        html += `</div></div>`;
+      });
+
+      treeEl.innerHTML = html;
+      document.getElementById('explorerCount').textContent = `${Object.keys(state.db).length} DBs`;
+    }
+
+    function selectExplorerDb(dbName) {
+      state.selectedDb = dbName;
+      showToast(`Active database context: ${dbName}`);
+    }
+
+    function renderCenterStage() {
+      const stage = document.getElementById('centerStage');
+      const crumb = document.getElementById('topBreadcrumb');
+
+      const titles = {
+        'worksheets': ['Projects', 'Worksheets'],
+        'dashboards': ['Projects', 'Executive Intelligence Dashboard'],
+        'cowork': ['Snowflake Intelligence', 'CoWork AI Assistant'],
+        'cortex-sense': ['AI & ML', 'Cortex Sense'],
+        'semantic-views': ['AI & ML', 'Cortex Analyst & Semantic Views'],
+        'cortex-search': ['AI & ML', 'Cortex Search'],
+        'cortex-playground': ['AI & ML', 'Cortex LLM Playground'],
+        'databases': ['Data & Horizon', 'Databases & Metadata Catalog'],
+        'query-history': ['Monitoring', 'Query History & Cortex Credits'],
+        'governance': ['Admin & Horizon', 'Governance, RBAC & Cost Optimization']
+      };
+
+      const pair = titles[state.activeView] || ['Snowsight', 'Workspace'];
+      crumb.innerHTML = `<span class="muted">${pair[0]}</span><span>/</span><span>${pair[1]}</span>`;
+
+      if (state.activeView === 'worksheets') renderWorksheetView(stage);
+      else if (state.activeView === 'cortex-sense') renderCortexSenseView(stage);
+      else if (state.activeView === 'cowork') renderCoWorkView(stage);
+      else if (state.activeView === 'semantic-views') renderSemanticViewsView(stage);
+      else if (state.activeView === 'cortex-search') renderCortexSearchView(stage);
+      else if (state.activeView === 'cortex-playground') renderPlaygroundView(stage);
+      else if (state.activeView === 'dashboards') renderDashboardsView(stage);
+      else if (state.activeView === 'databases') renderDatabasesView(stage);
+      else if (state.activeView === 'query-history') renderQueryHistoryView(stage);
+      else if (state.activeView === 'governance') renderGovernanceView(stage);
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 1: SQL WORKSHEET + RESULTS / QUERY PROFILE / CORTEX SENSE LINEAGE
+       -------------------------------------------------------------------------- */
+    function renderWorksheetView(container) {
+      const activeWs = state.worksheets.find(w => w.id === state.activeWorksheetId) || state.worksheets[0];
+      const lineCount = activeWs.sql.split('\n').length;
+      const linesHtml = Array.from({ length: Math.max(lineCount, 14) }, (_, i) => i + 1).join('<br/>');
+
+      const tabsHtml = state.worksheets.map(w => `
+        <div class="ws-tab ${w.id === activeWs.id ? 'active' : ''}" onclick="switchWorksheet('${w.id}')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>${w.title}</span>
+        </div>
+      `).join('');
+
+      let resultsContentHtml = '';
+      if (!state.lastResult) {
+        resultsContentHtml = `
+          <div style="padding:36px;text-align:center;color:var(--text-muted);">
+            <div style="font-weight:700;color:var(--text-secondary);margin-bottom:4px;">No Query Executed Yet</div>
+            <div>Click <strong>▶ Run</strong> above or use <strong>▶ Load &amp; Execute Step</strong> in the Guided Lab on the right.</div>
+          </div>
+        `;
+      } else if (state.lastResult.error) {
+        resultsContentHtml = `
+          <div style="padding:16px;margin:12px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;color:var(--red-text);">
+            <strong>SQL Execution Error (${state.lastResult.duration}):</strong>
+            <div style="margin-top:6px;font-family:var(--font-mono);font-size:12px;">${state.lastResult.error}</div>
+          </div>
+        `;
+      } else if (state.activeResultTab === 'profile') {
+        resultsContentHtml = `
+          <div style="padding:16px;">
+            <div style="font-weight:700;margin-bottom:10px;">Snowflake Execution Plan &amp; Operator Tree (${state.lastResult.duration})</div>
+            <div style="display:flex;flex-direction:column;gap:8px;max-width:540px;">
+              ${(state.lastResult.planSteps || []).map((step, idx) => `
+                <div style="padding:10px 12px;border:1px solid var(--border-light);border-radius:6px;background:var(--bg-subtle);display:flex;justify-content:space-between;align-items:center;">
+                  <span><strong>Node ${idx + 1}:</strong> ${step}</span>
+                  <span class="badge badge-green">100% Vectorized</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.activeResultTab === 'sense-lineage') {
+        resultsContentHtml = `
+          <div style="padding:16px;">
+            <div class="badge badge-blue" style="margin-bottom:8px;">Cortex Sense Automatic Context Capture</div>
+            <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px;">
+              Cortex Sense observed this query's metadata (table references, join keys, and Cortex UDF expressions) without copying raw row values.
+            </p>
+            <div class="trace-box">
+              <div><strong>Context Graph Update:</strong> Join &amp; projection signals reinforced in <code>CORTEX_SENSE_META</code>.</div>
+              <div style="margin-top:4px;"><strong>Cortex AI Tokens Used:</strong> ${state.lastResult.cortexTokens} tokens</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const cols = state.lastResult.columns;
+        const rows = state.lastResult.rows;
+        resultsContentHtml = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:38px;text-align:center;">#</th>
+                ${cols.map(c => `<th>${c}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r, i) => `
+                <tr>
+                  <td style="text-align:center;color:var(--text-muted);">${i + 1}</td>
+                  ${cols.map(c => {
+                    const val = r[c];
+                    let badge = '';
+                    if (c === 'SENTIMENT_SCORE' || c === 'URGENCY_SENTIMENT') {
+                      const num = Number(val);
+                      const cls = num > 0.2 ? 'badge-green' : num < -0.2 ? 'badge-red' : 'badge-amber';
+                      badge = `<span class="badge ${cls}">${val}</span>`;
+                    }
+                    return `<td title="${String(val)}">${badge || val}</td>`;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="worksheet-tabs">
+          ${tabsHtml}
+          <button class="btn-outline" style="padding:2px 8px;font-size:11px;" onclick="addNewWorksheet()">+ Tab</button>
+        </div>
+        <div class="ws-toolbar">
+          <div class="ws-toolbar-group">
+            <select class="ws-select" onchange="state.selectedDb=this.value">
+              <option value="RETAIL_PROD_DB" ${state.selectedDb === 'RETAIL_PROD_DB' ? 'selected' : ''}>DB: RETAIL_PROD_DB</option>
+              <option value="FINTECH_OPS_DB" ${state.selectedDb === 'FINTECH_OPS_DB' ? 'selected' : ''}>DB: FINTECH_OPS_DB</option>
+            </select>
+            <span style="font-size:11px;color:var(--text-muted);">Ctrl/Cmd + Enter to run</span>
+          </div>
+          <div class="ws-toolbar-group">
+            <button class="btn-outline" onclick="formatActiveSql()">Format</button>
+            <button class="btn-primary" id="btnRunSql" onclick="runActiveWorksheet()">▶ Run</button>
+          </div>
+        </div>
+        <div class="editor-container" id="wsEditorPane">
+          <div class="line-numbers" id="wsLineNumbers">${linesHtml}</div>
+          <textarea class="sql-textarea" id="sqlEditorTextarea" spellcheck="false">${activeWs.sql}</textarea>
+        </div>
+        <div class="resizer-h" id="resizerSqlVertical" title="Drag to resize SQL Editor & Results"></div>
+        <div class="results-container" id="wsResultsPane">
+          <div class="results-header">
+            <div class="sub-tabs">
+              <div class="sub-tab ${state.activeResultTab === 'results' ? 'active' : ''}" onclick="setResultTab('results')">Results ${state.lastResult && !state.lastResult.error ? `(${state.lastResult.rows.length} rows)` : ''}</div>
+              <div class="sub-tab ${state.activeResultTab === 'profile' ? 'active' : ''}" onclick="setResultTab('profile')">Query Profile</div>
+              <div class="sub-tab ${state.activeResultTab === 'sense-lineage' ? 'active' : ''}" onclick="setResultTab('sense-lineage')">Cortex Sense Capture</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-muted);">
+              ${state.lastResult ? `<span>Duration: <strong>${state.lastResult.duration}</strong></span>` : ''}
+              ${state.lastResult && !state.lastResult.error ? `<button class="btn-outline" style="padding:2px 8px;font-size:11px;" onclick="exportResultsCsv()">Export CSV</button>` : ''}
+            </div>
+          </div>
+          <div class="results-body">${resultsContentHtml}</div>
+        </div>
+      `;
+
+      const textarea = document.getElementById('sqlEditorTextarea');
+      textarea.addEventListener('input', (e) => {
+        activeWs.sql = e.target.value;
+        const count = Math.max(activeWs.sql.split('\n').length, 14);
+        document.getElementById('wsLineNumbers').innerHTML = Array.from({ length: count }, (_, i) => i + 1).join('<br/>');
+      });
+      textarea.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          runActiveWorksheet();
+        }
+      });
+
+      setupVerticalSqlResizer();
+    }
+
+    function switchWorksheet(id) {
+      state.activeWorksheetId = id;
+      renderCenterStage();
+    }
+
+    function addNewWorksheet() {
+      const idx = state.worksheets.length + 1;
+      const id = 'ws-' + Date.now();
+      state.worksheets.push({
+        id,
+        title: `0${idx}_AdHoc_Analysis.sql`,
+        sql: `-- Ad-hoc SQL & Cortex AI Query\nSHOW TABLES;`
+      });
+      state.activeWorksheetId = id;
+      renderCenterStage();
+    }
+
+    function formatActiveSql() {
+      const ws = state.worksheets.find(w => w.id === state.activeWorksheetId);
+      if (!ws) return;
+      ws.sql = ws.sql.replace(/\b(select|from|where|join|on|group by|order by|create or replace table|as)\b/gi, m => m.toUpperCase());
+      renderCenterStage();
+      showToast('SQL keywords formatted.');
+    }
+
+    function runActiveWorksheet() {
+      const ws = state.worksheets.find(w => w.id === state.activeWorksheetId);
+      if (ws) executeSQLQuery(ws.sql);
+    }
+
+    function setResultTab(tab) {
+      state.activeResultTab = tab;
+      renderCenterStage();
+    }
+
+    function exportResultsCsv() {
+      if (!state.lastResult || !state.lastResult.rows?.length) return;
+      const cols = state.lastResult.columns;
+      const csv = [cols.join(','), ...state.lastResult.rows.map(r => cols.map(c => `"${String(r[c]).replace(/"/g, '""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'snowsight_query_export.csv';
+      a.click();
+      showToast('Downloaded snowsight_query_export.csv');
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 2: CORTEX SENSE (OVERVIEW, CONTEXT GRAPH, CONFLICTS, EVALS, RBAC)
+       -------------------------------------------------------------------------- */
+    function renderCortexSenseView(container) {
+      const cs = state.cortexSense;
+      const unresolvedCount = cs.conflicts.filter(c => c.status === 'UNRESOLVED').length;
+
+      let tabBody = '';
+      if (cs.activeSubTab === 'overview') {
+        tabBody = `
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Grounded Schema Coverage</div>
+              <div class="kpi-value">${cs.senseCoveragePct}% <span class="kpi-delta">+${cs.senseCoveragePct - cs.semanticCoveragePct}% vs Semantic Views alone</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${cs.senseCoveragePct}%;"></div></div>
+              <div style="font-size:11px;color:var(--text-muted);">${cs.tablesIndexed.toLocaleString()} tables indexed across metadata &amp; query history</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Agent Benchmark Accuracy</div>
+              <div class="kpi-value">${cs.accuracyGrounded}% <span class="kpi-delta">↑ from ${cs.accuracyBaseline}% ungrounded</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${cs.accuracyGrounded}%;background:#10B981;"></div></div>
+              <div style="font-size:11px;color:var(--text-muted);">Measured across golden Q&amp;A &amp; newly launched tables</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active Metric Conflicts</div>
+              <div class="kpi-value">${unresolvedCount} <span class="badge ${unresolvedCount > 0 ? 'badge-amber' : 'badge-green'}">${unresolvedCount > 0 ? 'Needs HITL Review' : 'All Resolved'}</span></div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:8px;">Detected automatically from divergent SQL patterns</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Upfront Indexing Footprint</div>
+              <div class="kpi-value">${cs.indexingCreditsDaily} <span style="font-size:13px;font-weight:600;color:var(--text-muted);">credits/day</span></div>
+              <div style="font-size:11px;color:var(--green-text);margin-top:8px;">↓ 42% lower per-query agent token overhead</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span>How Cortex Sense Complements Semantic Views ("Wikipedia + Encyclopedia")</span>
+              <span class="badge badge-blue">Metadata-Only • Zero Row Copies</span>
+            </div>
+            <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
+              <div style="border:1px solid var(--purple-border);background:var(--purple-bg);padding:12px;border-radius:8px;">
+                <div style="font-weight:700;color:var(--purple-text);margin-bottom:4px;">Governed Semantic Views (5% Golden Core)</div>
+                <p style="font-size:12px;color:var(--text-secondary);">Authoritative, manually curated YAML specifications for mission-critical board KPIs. Ranked <strong>Tier 1 Authority</strong> by Cortex Sense.</p>
+              </div>
+              <div style="border:1px solid var(--sf-blue-border);background:var(--sf-blue-light);padding:12px;border-radius:8px;">
+                <div style="font-weight:700;color:#0369A1;margin-bottom:4px;">Cortex Sense Context Graph (88%+ Long Tail)</div>
+                <p style="font-size:12px;color:var(--text-secondary);">Continuously extracts join paths, formulas, and lineage from Query History, Dynamic Tables, and Horizon Connectors—covering brand-new tables on day one.</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (cs.activeSubTab === 'signals') {
+        tabBody = `
+          <div class="card">
+            <div class="card-header">
+              <span>Multi-Source Signal Ingestion &amp; Authority Ranking</span>
+              <button class="btn-primary" onclick="reindexCortexSense()">↻ Re-Index Metadata Signals</button>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Signal ID</th>
+                    <th>Signal Source</th>
+                    <th>Authority Rank</th>
+                    <th>Target Object / Entity</th>
+                    <th>Inferred Business Context</th>
+                    <th>Popularity / Recency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${cs.signals.map(s => `
+                    <tr>
+                      <td><strong>${s.id}</strong></td>
+                      <td><span class="badge badge-blue">${s.sourceType}</span></td>
+                      <td><strong>${s.authority}</strong></td>
+                      <td style="font-family:var(--font-mono);font-size:11.5px;">${s.object}</td>
+                      <td style="white-space:normal;max-width:340px;">${s.insight}</td>
+                      <td>${s.usageCount}<br/><span style="font-size:11px;color:var(--text-muted);">${s.recency}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (cs.activeSubTab === 'conflicts') {
+        tabBody = `
+          <div style="margin-bottom:12px;font-size:12.5px;color:var(--text-secondary);">
+            Cortex Sense automatically flags conflicting metric definitions across teams and lets data engineers resolve them in plain English without writing YAML.
+          </div>
+          ${cs.conflicts.map(c => `
+            <div class="card">
+              <div class="card-header">
+                <span>Conflict ${c.id}: <strong>${c.metric}</strong></span>
+                <span class="badge ${c.status === 'RESOLVED' ? 'badge-green' : 'badge-amber'}">${c.status}</span>
+              </div>
+              <div class="card-body">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                  <div style="border:1px solid var(--border-light);padding:10px;border-radius:6px;background:var(--bg-subtle);">
+                    <div style="font-weight:700;font-size:12px;">Definition A: ${c.sourceA.label}</div>
+                    <div class="sql-snippet" style="margin:6px 0;">${c.sourceA.formula}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">Owner: ${c.sourceA.owner}</div>
+                  </div>
+                  <div style="border:1px solid var(--border-light);padding:10px;border-radius:6px;background:var(--bg-subtle);">
+                    <div style="font-weight:700;font-size:12px;">Definition B: ${c.sourceB.label}</div>
+                    <div class="sql-snippet" style="margin:6px 0;">${c.sourceB.formula}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">Owner: ${c.sourceB.owner}</div>
+                  </div>
+                </div>
+                ${c.status === 'RESOLVED' ? `
+                  <div style="padding:10px;background:var(--green-bg);border:1px solid var(--green-border);border-radius:6px;color:var(--green-text);font-size:12px;">
+                    <strong>✓ Grounded Policy Active:</strong> ${c.resolutionRule}
+                  </div>
+                ` : `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input type="text" id="input_${c.id}" style="flex:1;min-width:240px;padding:7px 10px;border:1px solid var(--border-medium);border-radius:6px;font-size:12px;" value="${c.id === 'CONF-01' ? 'Always use Finance Semantic View definition excluding REFUNDED orders for Net Revenue.' : 'Always compute DAU from CURATED.DAILY_ACTIVE_ACCOUNTS where STATUS_CODE = 200.'}" />
+                    <button class="btn-primary" onclick="resolveConflict('${c.id}')">✓ Ground with Natural Language</button>
+                  </div>
+                `}
+              </div>
+            </div>
+          `).join('')}
+        `;
+      } else if (cs.activeSubTab === 'evals') {
+        tabBody = `
+          <div class="card">
+            <div class="card-header">
+              <span>Self-Grounding Evaluation (Evals) Benchmark Suite</span>
+              <button class="btn-primary" onclick="runEvalSuite()">▶ Run Benchmark Evals</button>
+            </div>
+            <div class="card-body" style="padding:0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Evaluation Question</th>
+                    <th>Without Cortex Sense (Ungrounded)</th>
+                    <th>With Cortex Sense Grounding</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${cs.evals.map(ev => `
+                    <tr>
+                      <td><strong>${ev.id}</strong></td>
+                      <td style="white-space:normal;max-width:240px;"><strong>${ev.question}</strong></td>
+                      <td style="white-space:normal;max-width:250px;color:var(--red-text);">${ev.withoutSense}</td>
+                      <td style="white-space:normal;max-width:260px;color:var(--text-primary);">${ev.withSense}</td>
+                      <td><span class="badge ${ev.status === 'PASS' ? 'badge-green' : 'badge-amber'}">${ev.status}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (cs.activeSubTab === 'governance') {
+        tabBody = `
+          <div class="card">
+            <div class="card-header">
+              <span>Enterprise Privacy, Metadata-Only Isolation &amp; RBAC Enforcement</span>
+              <span class="badge badge-green">Active Role: ${state.activeRole}</span>
+            </div>
+            <div class="card-body">
+              <ul style="padding-left:18px;line-height:1.8;font-size:12.5px;color:var(--text-secondary);">
+                <li><strong>Zero Raw Row Replication:</strong> Cortex Sense ingests schema metadata, join statistics, and query logs—never customer PII or raw table rows.</li>
+                <li><strong>Strict RBAC Inheritance:</strong> Context retrieval respects Snowflake Role-Based Access Control. Try switching to <code>MARKETING_USER</code> in the bottom-left sidebar and querying <code>API_USAGE_LOGS</code> to verify access denial.</li>
+                <li><strong>Horizon Lineage Auditability:</strong> Every inferred metric cites its upstream query ID, Dynamic Table, or Semantic View owner.</li>
+              </ul>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">
+                <span>Cortex Sense</span>
+                <span class="badge badge-blue">Enterprise Context Layer</span>
+              </div>
+              <div class="page-subtitle">Automatically builds and maintains a governed business model from Semantic Views, Query History, Transformations, and Horizon Connectors.</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--border-light);padding-bottom:8px;flex-wrap:wrap;">
+            <button class="btn-outline ${cs.activeSubTab === 'overview' ? 'btn-primary' : ''}" onclick="setSenseSubTab('overview')">Overview &amp; Coverage</button>
+            <button class="btn-outline ${cs.activeSubTab === 'signals' ? 'btn-primary' : ''}" onclick="setSenseSubTab('signals')">Context Graph &amp; Signals (${cs.signals.length})</button>
+            <button class="btn-outline ${cs.activeSubTab === 'conflicts' ? 'btn-primary' : ''}" onclick="setSenseSubTab('conflicts')">Conflict Resolution (${unresolvedCount})</button>
+            <button class="btn-outline ${cs.activeSubTab === 'evals' ? 'btn-primary' : ''}" onclick="setSenseSubTab('evals')">Evals Studio</button>
+            <button class="btn-outline ${cs.activeSubTab === 'governance' ? 'btn-primary' : ''}" onclick="setSenseSubTab('governance')">Governance &amp; RBAC</button>
+          </div>
+
+          ${tabBody}
+        </div>
+      `;
+    }
+
+    function setSenseSubTab(tab) {
+      state.cortexSense.activeSubTab = tab;
+      renderCenterStage();
+    }
+
+    function resolveConflict(conflictId) {
+      const conf = state.cortexSense.conflicts.find(c => c.id === conflictId);
+      if (!conf) return;
+      const input = document.getElementById(`input_${conflictId}`);
+      conf.resolutionRule = input ? input.value : 'Governed rule confirmed by Data Engineer.';
+      conf.status = 'RESOLVED';
+
+      // Boost accuracy & pass Eval #2
+      state.cortexSense.accuracyGrounded = Math.min(98, state.cortexSense.accuracyGrounded + 8);
+      if (conflictId === 'CONF-01') {
+        const ev2 = state.cortexSense.evals.find(e => e.id === 'EVAL-2');
+        if (ev2) {
+          ev2.status = 'PASS';
+          ev2.withSense = 'PASS — Applied HITL grounded Finance rule excluding REFUNDED orders.';
+        }
+      }
+
+      state.cortexSense.signals.unshift({
+        id: 'SIG-' + Math.floor(200 + Math.random() * 700),
+        sourceType: 'HITL Natural Language Rule',
+        authority: 'Highest (Tier 1 Override)',
+        object: conf.metric,
+        insight: conf.resolutionRule,
+        usageCount: 'Applied globally',
+        recency: 'Just now'
+      });
+
+      renderCenterStage();
+      showToast(`Conflict ${conflictId} resolved! Cortex Sense accuracy increased to ${state.cortexSense.accuracyGrounded}%.`);
+    }
+
+    function reindexCortexSense() {
+      state.cortexSense.tablesIndexed += 14;
+      state.cortexSense.senseCoveragePct = Math.min(95, state.cortexSense.senseCoveragePct + 2);
+      renderCenterStage();
+      showToast('Cortex Sense metadata & Horizon connector sync completed.');
+    }
+
+    function runEvalSuite() {
+      renderCenterStage();
+      showToast(`Eval Suite executed: ${state.cortexSense.accuracyGrounded}% grounded accuracy verified.`);
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 3: SNOWFLAKE COWORK AI ASSISTANT
+       -------------------------------------------------------------------------- */
+    function renderCoWorkView(container) {
+      const msgsHtml = state.coworkMessages.map((m, idx) => {
+        if (m.role === 'user') {
+          return `<div class="chat-msg user">${m.text}</div>`;
+        }
+        return `
+          <div class="chat-msg assistant">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="color:#0284C7;">Snowflake CoWork • Grounded Response</strong>
+              <span class="badge badge-green">${m.confidence || '96% Confidence'}</span>
+            </div>
+            <div>${m.text}</div>
+            ${m.trace ? `
+              <div class="trace-box">
+                <div style="font-weight:700;margin-bottom:3px;color:var(--text-secondary);">Cortex Sense Grounding &amp; Attribution Trace:</div>
+                ${m.trace.map(t => `<div>• ${t}</div>`).join('')}
+              </div>
+            ` : ''}
+            ${m.sql ? `
+              <div class="sql-snippet">${m.sql}</div>
+              <button class="btn-outline" style="font-size:11.5px;" onclick="openSqlInWorksheet(${idx})">↗ Open &amp; Run SQL in Worksheet</button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="cowork-layout">
+          <div class="cowork-messages" id="coworkMessagesBox">${msgsHtml}</div>
+          <div class="cowork-input-bar">
+            <div class="prompt-chips">
+              <button class="prompt-chip" onclick="sendCoWorkPrompt('Show unified revenue across core orders and the newly launched PRO_USAGE_V2 pricing tier by customer.')">Unified Revenue + New Usage Tier</button>
+              <button class="prompt-chip" onclick="sendCoWorkPrompt('Which customers reported negative product sentiment and also have open P1 support tickets?')">Negative Sentiment + P1 Tickets</button>
+              <button class="prompt-chip" onclick="sendCoWorkPrompt('What is our current Daily Active Accounts (DAU) count based on successful HTTP 200 API calls?')">Grounded DAU Metric</button>
+            </div>
+            <form class="cowork-form" onsubmit="event.preventDefault(); submitCoWorkInput();">
+              <input type="text" id="coworkInput" placeholder="Ask Snowflake CoWork a business question grounded in Cortex Sense..." />
+              <button type="submit" class="btn-primary">Ask CoWork</button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      const box = document.getElementById('coworkMessagesBox');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function submitCoWorkInput() {
+      const inp = document.getElementById('coworkInput');
+      if (!inp || !inp.value.trim()) return;
+      const q = inp.value.trim();
+      inp.value = '';
+      sendCoWorkPrompt(q);
+    }
+
+    function sendCoWorkPrompt(question) {
+      state.coworkMessages.push({ role: 'user', text: question });
+      const qLower = question.toLowerCase();
+
+      let reply;
+      if (qLower.includes('usage') || qLower.includes('unified revenue') || qLower.includes('pro_usage')) {
+        reply = {
+          role: 'assistant',
+          text: 'Across core completed orders ($2,645.00 net, excluding refunded order ORD-9004) and the newly launched **PRO_USAGE_V2 / ENTERPRISE_FLEX** tiers ($3,089.75), **Vanguard Robotics (CUST-105)** leads total combined spend at **$2,841.00**, followed by **Kestrel BioLabs ($1,650.00)** and **Northstar Logistics ($1,538.75)**.',
+          trace: [
+            'Authority Tier 1: Applied RETAIL_CORE_SV policy excluding ORDER_STATUS = REFUNDED.',
+            'Authority Tier 2 (Cortex Sense Query History): Inferred join USAGE_PRICING_EVENTS_NEW.CUSTOMER_ID = CUSTOMERS_DIM.CUSTOMER_ID and formula CREDITS_CONSUMED * UNIT_RATE_USD.',
+            'Horizon Lineage: Linked PRO_USAGE_V2 to Q4 Pricing Launch specification.'
+          ],
+          sql: `SELECT \n  c.ACCOUNT_NAME,\n  c.SEGMENT,\n  u.TIER_CODE,\n  SUM(u.CREDITS_CONSUMED * u.UNIT_RATE_USD) AS USAGE_REVENUE_USD\nFROM RETAIL_PROD_DB.RAW.USAGE_PRICING_EVENTS_NEW u\nJOIN RETAIL_PROD_DB.CURATED.CUSTOMERS_DIM c\n  ON u.CUSTOMER_ID = c.CUSTOMER_ID\nGROUP BY c.ACCOUNT_NAME, c.SEGMENT, u.TIER_CODE\nORDER BY USAGE_REVENUE_USD DESC;`,
+          confidence: '98% Grounded'
+        };
+      } else if (qLower.includes('sentiment') || qLower.includes('p1') || qLower.includes('ticket')) {
+        reply = {
+          role: 'assistant',
+          text: 'Two accounts exhibit both negative product review sentiment and P1 support escalations: **BluePeak Apparel (CUST-102)** (mobile checkout freeze + P1 EU-Central webhook 504 timeout) and **Harborline Foods (CUST-104)** (refund delay + P1 duplicate refund ledger entry).',
+          trace: [
+            'Cortex AI SQL: Evaluated SNOWFLAKE.CORTEX.SENTIMENT(REVIEW_TEXT) < 0.',
+            'Cross-DB Entity Link: Joined RETAIL_PROD_DB.RAW.CUSTOMER_REVIEWS_RAW to FINTECH_OPS_DB.RAW.SUPPORT_TICKETS on CUSTOMER_ID.'
+          ],
+          sql: `SELECT \n  r.CUSTOMER_ID,\n  r.PRODUCT_TIER,\n  SNOWFLAKE.CORTEX.SENTIMENT(r.REVIEW_TEXT) AS SENTIMENT,\n  t.TICKET_ID,\n  t.SUBJECT\nFROM RETAIL_PROD_DB.RAW.CUSTOMER_REVIEWS_RAW r\nJOIN FINTECH_OPS_DB.RAW.SUPPORT_TICKETS t\n  ON r.CUSTOMER_ID = t.CUSTOMER_ID;`,
+          confidence: '96% Grounded'
+        };
+      } else {
+        reply = {
+          role: 'assistant',
+          text: 'Based on the governed telemetry definition (filtering strictly for `STATUS_CODE = 200` in `FINTECH_OPS_DB.RAW.API_USAGE_LOGS`), there are **3 Daily Active Accounts** (`CUST-101`, `CUST-103`, `CUST-105`) with an average latency of **67 ms**.',
+          trace: [
+            'Context Graph Rule: Filtered out HTTP 500/504 errors per Platform Engineering DAU specification.',
+            'RBAC Verified: Executed under active role ' + state.activeRole
+          ],
+          sql: `SELECT \n  LOG_DATE,\n  COUNT(*) AS ACTIVE_HTTP_200_CALLS,\n  AVG(LATENCY_MS) AS AVG_LATENCY_MS\nFROM FINTECH_OPS_DB.RAW.API_USAGE_LOGS\nWHERE STATUS_CODE = 200\nGROUP BY LOG_DATE;`,
+          confidence: '97% Grounded'
+        };
+      }
+
+      state.coworkMessages.push(reply);
+      if (state.activeView === 'cowork') renderCenterStage();
+    }
+
+    function openSqlInWorksheet(msgIdx) {
+      const msg = state.coworkMessages[msgIdx];
+      if (!msg || !msg.sql) return;
+      const ws = state.worksheets.find(w => w.id === state.activeWorksheetId) || state.worksheets[0];
+      ws.sql = `-- Generated by Snowflake CoWork (Grounded by Cortex Sense)\n` + msg.sql;
+      state.activeView = 'worksheets';
+      updateNavHighlight();
+      executeSQLQuery(ws.sql);
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 4: SEMANTIC VIEWS (CORTEX ANALYST YAML SPECIFICATION)
+       -------------------------------------------------------------------------- */
+    function renderSemanticViewsView(container) {
+      const yamlSpec = `name: RETAIL_CORE_SV
+database: RETAIL_PROD_DB
+schema: SEMANTIC
+description: Golden-standard governed semantic model for core orders & customers.
+tables:
+  - name: ORDERS_LANDING
+    base_table:
+      database: RETAIL_PROD_DB
+      schema: RAW
+      table: ORDERS_LANDING
+    dimensions:
+      - name: REGION
+        expr: REGION
+        data_type: VARCHAR
+      - name: ORDER_STATUS
+        expr: ORDER_STATUS
+        data_type: VARCHAR
+    measures:
+      - name: NET_ORDER_REVENUE
+        expr: SUM(GROSS_AMOUNT - DISCOUNT_AMOUNT)
+        filters:
+          - expr: ORDER_STATUS = 'COMPLETED'
+        description: Official Finance definition excluding refunded orders.
+verified_queries:
+  - name: net_revenue_by_region
+    question: What is net order revenue by region?
+    sql: SELECT REGION, SUM(GROSS_AMOUNT - DISCOUNT_AMOUNT) FROM ORDERS_LANDING WHERE ORDER_STATUS = 'COMPLETED' GROUP BY REGION;`;
+
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Semantic Views (Cortex Analyst)</div>
+              <div class="page-subtitle">Authoritative YAML models representing your organization's "Encyclopedia" golden standard (Tier 1 authority in Cortex Sense).</div>
+            </div>
+            <button class="btn-primary" onclick="showToast('Semantic View RETAIL_CORE_SV validated & synced with Cortex Sense!')">✓ Validate &amp; Sync YAML</button>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span>RETAIL_PROD_DB.SEMANTIC.RETAIL_CORE_SV (YAML Specification)</span>
+              <span class="badge badge-purple">Tier 1 Authority</span>
+            </div>
+            <div class="card-body">
+              <div class="sql-snippet" style="font-size:12px;line-height:1.6;">${yamlSpec}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 5: CORTEX SEARCH (HYBRID VECTOR + LEXICAL RETRIEVAL)
+       -------------------------------------------------------------------------- */
+    function renderCortexSearchView(container) {
+      const tickets = state.db.FINTECH_OPS_DB.RAW.SUPPORT_TICKETS.rows;
+      const q = state.searchQuery.toLowerCase();
+      const scored = tickets.map(t => {
+        const hay = `${t.SUBJECT} ${t.BODY} ${t.PRIORITY}`.toLowerCase();
+        let score = 0.42;
+        q.split(/\s+/).forEach(tok => { if (tok && hay.includes(tok)) score += 0.25; });
+        return { ...t, score: Math.min(0.99, Number(score.toFixed(2))) };
+      }).sort((a, b) => b.score - a.score);
+
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Cortex Search Service</div>
+              <div class="page-subtitle">Low-latency hybrid (vector + keyword) retrieval service over unstructured support tickets &amp; documentation.</div>
+            </div>
+            <span class="badge badge-green">Service Status: ACTIVE</span>
+          </div>
+          <div class="card">
+            <div class="card-header"><span>Query Index: FINTECH_OPS_DB.RAW.SUPPORT_TICKETS_SEARCH_SVC</span></div>
+            <div class="card-body">
+              <div style="display:flex;gap:8px;margin-bottom:14px;">
+                <input type="text" id="cortexSearchInput" value="${state.searchQuery}" style="flex:1;padding:8px 11px;border:1px solid var(--border-medium);border-radius:6px;font-size:13px;" placeholder="Search tickets semantically..." />
+                <button class="btn-primary" onclick="runCortexSearch()">Search</button>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Hybrid Score</th>
+                    <th>Ticket</th>
+                    <th>Priority</th>
+                    <th>Subject</th>
+                    <th>Matched Snippet</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${scored.map(s => `
+                    <tr>
+                      <td><span class="badge ${s.score > 0.65 ? 'badge-green' : 'badge-blue'}">${s.score}</span></td>
+                      <td><strong>${s.TICKET_ID}</strong></td>
+                      <td>${s.PRIORITY}</td>
+                      <td>${s.SUBJECT}</td>
+                      <td style="white-space:normal;max-width:360px;">${s.BODY}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function runCortexSearch() {
+      const inp = document.getElementById('cortexSearchInput');
+      state.searchQuery = inp ? inp.value : '';
+      renderCenterStage();
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 6: CORTEX LLM PLAYGROUND (SIDE-BY-SIDE GROUNDING COMPARISON)
+       -------------------------------------------------------------------------- */
+    function renderPlaygroundView(container) {
+      const pg = state.playground;
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Cortex LLM Playground</div>
+              <div class="page-subtitle">Compare raw LLM completion vs. Cortex Sense grounded generation side-by-side.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <select class="ws-select" onchange="state.playground.model=this.value">
+                <option value="claude-3-5-sonnet" ${pg.model === 'claude-3-5-sonnet' ? 'selected' : ''}>Model: claude-3-5-sonnet</option>
+                <option value="llama3.3-70b" ${pg.model === 'llama3.3-70b' ? 'selected' : ''}>Model: llama3.3-70b</option>
+                <option value="mistral-large2" ${pg.model === 'mistral-large2' ? 'selected' : ''}>Model: mistral-large2</option>
+                <option value="snowflake-arctic" ${pg.model === 'snowflake-arctic' ? 'selected' : ''}>Model: snowflake-arctic</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span>Prompt Input</span></div>
+            <div class="card-body">
+              <textarea id="pgPromptBox" style="width:100%;height:72px;padding:10px;border:1px solid var(--border-medium);border-radius:6px;font-family:var(--font-sans);font-size:13px;">${pg.prompt}</textarea>
+              <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+                <button class="btn-primary" onclick="runPlaygroundCompare()">▶ Run Side-by-Side Comparison</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;">
+            <div class="card">
+              <div class="card-header" style="background:var(--red-bg);color:var(--red-text);">
+                <span>Without Cortex Sense (Ungrounded LLM)</span>
+                <span class="badge badge-red">Hallucination Risk</span>
+              </div>
+              <div class="card-body" style="font-size:12.5px;line-height:1.6;">
+                <p><strong>Output (${pg.model}):</strong></p>
+                <p style="margin-top:6px;color:var(--text-secondary);">"I cannot find a table or Semantic View for <code>PRO_USAGE_V2</code>. Assuming standard $1.50/credit pricing on 200 credits, estimated revenue is $300.00."</p>
+                <div style="margin-top:10px;font-size:11.5px;color:var(--red-text);">✗ Guessed unit rate ($1.50) and missed <code>USAGE_PRICING_EVENTS_NEW</code>.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="background:var(--green-bg);color:var(--green-text);">
+                <span>With Cortex Sense Grounding Active</span>
+                <span class="badge badge-green">Verified Context</span>
+              </div>
+              <div class="card-body" style="font-size:12.5px;line-height:1.6;">
+                <p><strong>Output (${pg.model} + Cortex Sense):</strong></p>
+                <p style="margin-top:6px;color:var(--text-primary);">"For <strong>Kestrel BioLabs (CUST-103)</strong> on <code>PRO_USAGE_V2</code>, event <code>USG-02</code> recorded <strong>340.00 credits</strong> at <strong>$2.50/unit</strong> = <strong>$850.00</strong>."</p>
+                <div style="margin-top:10px;font-size:11.5px;color:var(--green-text);">✓ Grounded via Context Graph signal SIG-102 (USAGE_PRICING_EVENTS_NEW ⋈ CUSTOMERS_DIM).</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function runPlaygroundCompare() {
+      const box = document.getElementById('pgPromptBox');
+      if (box) state.playground.prompt = box.value;
+      renderCenterStage();
+      showToast(`Executed side-by-side comparison using ${state.playground.model}`);
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 7: EXECUTIVE DASHBOARD (FINAL DELIVERY ARTIFACT)
+       -------------------------------------------------------------------------- */
+    function renderDashboardsView(container) {
+      const orders = state.db.RETAIL_PROD_DB.RAW.ORDERS_LANDING.rows;
+      const completedNet = orders.filter(o => o.ORDER_STATUS === 'COMPLETED').reduce((s, o) => s + (o.GROSS_AMOUNT - o.DISCOUNT_AMOUNT), 0);
+      const usageRows = state.db.RETAIL_PROD_DB.RAW.USAGE_PRICING_EVENTS_NEW.rows;
+      const usageRev = usageRows.reduce((s, u) => s + (u.CREDITS_CONSUMED * u.UNIT_RATE_USD), 0);
+      const reviews = state.db.RETAIL_PROD_DB.RAW.CUSTOMER_REVIEWS_RAW.rows;
+      const avgSent = (reviews.reduce((s, r) => s + computeCortexSentiment(r.REVIEW_TEXT), 0) / reviews.length).toFixed(2);
+
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Executive Intelligence &amp; Cortex AI Dashboard</div>
+              <div class="page-subtitle">Live Snowsight output combining Governed Semantic Views, Unmodeled Usage Pricing, and Cortex AI SQL enrichment.</div>
+            </div>
+            <button class="btn-primary" onclick="showToast('Dashboard snapshot shared with Leadership Role!')">Share Dashboard</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Net Order Revenue (Governed)</div>
+              <div class="kpi-value">$${completedNet.toLocaleString()}</div>
+              <div class="kpi-delta">Excludes refunded ORD-9004</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">New Usage-Tier Revenue</div>
+              <div class="kpi-value">$${usageRev.toLocaleString()}</div>
+              <div class="kpi-delta">Grounded via Cortex Sense</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Avg Cortex AI Sentiment</div>
+              <div class="kpi-value">${avgSent}</div>
+              <div style="font-size:11px;color:var(--text-muted);">Scale: -1.0 (Neg) to +1.0 (Pos)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Grounded Schema Coverage</div>
+              <div class="kpi-value">${state.cortexSense.senseCoveragePct}%</div>
+              <div class="kpi-delta">Accuracy: ${state.cortexSense.accuracyGrounded}%</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span>Cortex AI Enriched Customer Voice &amp; Action Matrix</span></div>
+            <div class="card-body" style="padding:0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Review ID</th>
+                    <th>Tier</th>
+                    <th>Cortex Topic</th>
+                    <th>Cortex Sentiment</th>
+                    <th>AI Executive Summary</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${reviews.map(r => {
+                    const sc = computeCortexSentiment(r.REVIEW_TEXT);
+                    const tp = computeCortexClassify(r.REVIEW_TEXT);
+                    const sm = computeCortexSummarize(r.REVIEW_TEXT);
+                    return `
+                      <tr>
+                        <td><strong>${r.REVIEW_ID}</strong></td>
+                        <td>${r.PRODUCT_TIER}</td>
+                        <td><span class="badge badge-blue">${tp}</span></td>
+                        <td><span class="badge ${sc > 0 ? 'badge-green' : 'badge-red'}">${sc}</span></td>
+                        <td>${sm}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --------------------------------------------------------------------------
+       VIEW 8, 9, 10: DATABASES, QUERY HISTORY, GOVERNANCE
+       -------------------------------------------------------------------------- */
+    function renderDatabasesView(container) {
+      const items = [];
+      Object.entries(state.db).forEach(([db, schemas]) => {
+        Object.entries(schemas).forEach(([sch, objs]) => {
+          Object.entries(objs).forEach(([name, meta]) => {
+            items.push({ db, sch, name, ...meta });
+          });
+        });
+      });
+
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Databases &amp; Horizon Metadata Catalog</div>
+              <div class="page-subtitle">Click any table below to inspect its columns, sample rows, and Cortex Sense provenance.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body" style="padding:0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Database</th>
+                    <th>Schema</th>
+                    <th>Object Name</th>
+                    <th>Type</th>
+                    <th>Rows</th>
+                    <th>Cortex Sense Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${items.map(it => `
+                    <tr>
+                      <td>${it.db}</td>
+                      <td>${it.sch}</td>
+                      <td><strong>${it.name}</strong></td>
+                      <td>${it.type}</td>
+                      <td>${it.rows.length}</td>
+                      <td><span class="badge ${it.semanticCovered ? 'badge-purple' : 'badge-blue'}">${it.semanticCovered ? 'Semantic View + Sense' : 'Cortex Sense Auto-Grounded'}</span></td>
+                      <td><button class="btn-outline" style="padding:2px 8px;font-size:11px;" onclick="inspectTableModal('${it.db}','${it.sch}','${it.name}')">Inspect</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQueryHistoryView(container) {
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Query History &amp; Cortex AI Telemetry</div>
+              <div class="page-subtitle">Real-time execution audit log across SQL Worksheets and Cortex AI functions.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body" style="padding:0;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Query ID</th>
+                    <th>Status</th>
+                    <th>SQL Statement</th>
+                    <th>Duration</th>
+                    <th>Rows</th>
+                    <th>Cortex Tokens</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.queryHistory.map(q => `
+                    <tr>
+                      <td style="font-family:var(--font-mono);font-size:11px;">${q.id}</td>
+                      <td><span class="badge ${q.status === 'SUCCESS' ? 'badge-green' : 'badge-red'}">${q.status}</span></td>
+                      <td style="font-family:var(--font-mono);font-size:11.5px;max-width:340px;">${q.sql}</td>
+                      <td>${q.duration}</td>
+                      <td>${q.rows}</td>
+                      <td>${q.cortexTokens}</td>
+                      <td>${q.time}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGovernanceView(container) {
+      container.innerHTML = `
+        <div class="view-scroll">
+          <div class="page-header">
+            <div>
+              <div class="page-title">Governance, RBAC &amp; Credit Economics</div>
+              <div class="page-subtitle">Monitor warehouse compute, Cortex Sense background indexing credits, and role permissions.</div>
+            </div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Active Warehouse</div>
+              <div class="kpi-value">COMPUTE_WH</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);">Size: X-Small • Auto-Suspend: 60s</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Cortex Sense Indexing</div>
+              <div class="kpi-value">1.8 cr/day</div>
+              <div class="kpi-delta">Saves ~14.2 cr/day in agent retries</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Active RBAC Role</div>
+              <div class="kpi-value">${state.activeRole}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);">Enforced across SQL, CoWork &amp; Sense</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       6. GUIDED WALKTHROUGH & BEFORE -> AFTER PANEL RENDERING
+       ========================================================================== */
+    function renderGuidePanel() {
+      const projSel = document.getElementById('projectSelector');
+      projSel.innerHTML = GUIDED_PROJECTS.map((p, idx) => `
+        <option value="${idx}" ${idx === state.selectedProjectIndex ? 'selected' : ''}>${p.title}</option>
+      `).join('');
+
+      const project = GUIDED_PROJECTS[state.selectedProjectIndex];
+      const step = project.steps[state.selectedStepIndex];
+      document.getElementById('stepProgressBadge').textContent = `Step ${state.selectedStepIndex + 1} of ${project.steps.length}`;
+
+      const stepper = document.getElementById('pipelineStepper');
+      stepper.innerHTML = project.steps.map((s, idx) => {
+        const key = `${project.id}-${idx}`;
+        const isDone = !!state.completedSteps[key];
+        const isActive = idx === state.selectedStepIndex;
+        return `
+          <div class="step-pill ${isActive ? 'active' : isDone ? 'done' : ''}" onclick="selectGuideStep(${idx})">
+            <span>${isDone ? '✓' : idx + 1}</span>
+            <span>${s.shortTitle.replace(/^\d+\.\s*/, '')}</span>
+          </div>
+        `;
+      }).join('');
+
+      const key = `${project.id}-${state.selectedStepIndex}`;
+      const isExecuted = !!state.completedSteps[key];
+
+      document.getElementById('guideContent').innerHTML = `
+        <div style="font-size:14px;font-weight:800;color:var(--text-primary);line-height:1.35;">${step.title}</div>
+
+        <div class="guide-block">
+          <div class="guide-block-label">1. What It Does</div>
+          <p>${step.whatItDoes}</p>
+        </div>
+
+        <div class="guide-block">
+          <div class="guide-block-label">2. Why We Do It</div>
+          <p>${step.whyWeDoIt}</p>
+        </div>
+
+        <div class="guide-block">
+          <div class="guide-block-label">3. Where It's Used Next</div>
+          <p>${step.whereUsedNext}</p>
+        </div>
+
+        <div class="guide-block">
+          <div class="guide-block-label">4. Before → After State Comparison ${isExecuted ? '<span class="badge badge-green" style="margin-left:auto;">✓ Executed</span>' : '<span class="badge badge-amber" style="margin-left:auto;">Pending Run</span>'}</div>
+          <div class="ba-grid">
+            <div class="ba-card before">
+              <h5 style="color:#BE123C;">Before Action</h5>
+              <div style="white-space:pre-line;line-height:1.45;color:#881337;">${step.beforeSummary}</div>
+            </div>
+            <div class="ba-card after">
+              <h5 style="color:#047857;">After Action</h5>
+              <div style="white-space:pre-line;line-height:1.45;color:#065F46;">${step.afterSummary}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-block">
+          <div class="guide-block-label">5. Pipeline Position</div>
+          <div class="pipeline-flow-box">
+            <div><span style="color:var(--text-muted);font-weight:700;">← Comes Before:</span> ${step.comesBefore}</div>
+            <div style="color:#0284C7;font-weight:700;">● Current Step: ${step.shortTitle}</div>
+            <div><span style="color:var(--text-muted);font-weight:700;">→ Comes Next:</span> ${step.comesNext}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectGuideStep(idx) {
+      state.selectedStepIndex = idx;
+      renderGuidePanel();
+    }
+
+    function executeCurrentGuideStep() {
+      const project = GUIDED_PROJECTS[state.selectedProjectIndex];
+      const step = project.steps[state.selectedStepIndex];
+      const key = `${project.id}-${state.selectedStepIndex}`;
+      state.completedSteps[key] = true;
+
+      if (step.targetView) {
+        state.activeView = step.targetView;
+        updateNavHighlight();
+      }
+
+      if (step.sql) {
+        const ws = state.worksheets.find(w => w.id === state.activeWorksheetId) || state.worksheets[0];
+        ws.sql = step.sql;
+        executeSQLQuery(step.sql);
+      } else if (step.actionType === 'resolve_conflict_1') {
+        state.cortexSense.activeSubTab = 'conflicts';
+        resolveConflict('CONF-01');
+      } else if (step.actionType === 'resolve_conflict_2') {
+        state.cortexSense.activeSubTab = 'conflicts';
+        resolveConflict('CONF-02');
+      } else if (step.actionType === 'cowork_exec_summary') {
+        renderCenterStage();
+        sendCoWorkPrompt('Show unified revenue across core orders and the newly launched PRO_USAGE_V2 pricing tier by customer.');
+      } else {
+        renderCenterStage();
+      }
+
+      renderGuidePanel();
+    }
+
+    /* ==========================================================================
+       7. MODALS, RESIZABLE PANEL SPLITTERS & INTERACTION HANDLERS
+       ========================================================================== */
+    function inspectTableModal(db, sch, tbl) {
+      const meta = state.db[db]?.[sch]?.[tbl];
+      if (!meta) return;
+      document.getElementById('modalTitle').textContent = `${db}.${sch}.${tbl} (${meta.type})`;
+      document.getElementById('modalBody').innerHTML = `
+        <p style="margin-bottom:10px;color:var(--text-secondary);">${meta.description}</p>
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+          <span class="badge badge-blue">Cortex Sense: ${meta.senseIndexed ? 'Metadata Indexed' : 'Pending'}</span>
+          <span class="badge ${meta.semanticCovered ? 'badge-purple' : 'badge-amber'}">${meta.semanticCovered ? 'Covered by YAML Semantic View' : 'Unmodeled in YAML (Auto-Grounded by Sense)'}</span>
+        </div>
+        <h4 style="margin-bottom:6px;">Columns (${meta.columns.length})</h4>
+        <table class="data-table" style="margin-bottom:14px;">
+          <thead><tr><th>Column Name</th><th>Data Type</th></tr></thead>
+          <tbody>
+            ${meta.columns.map(c => `<tr><td><strong>${c.name}</strong></td><td style="font-family:var(--font-mono);">${c.type}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        ${meta.rows.length ? `
+          <h4 style="margin-bottom:6px;">Sample Data (${meta.rows.length} rows)</h4>
+          <div style="overflow-x:auto;border:1px solid var(--border-light);border-radius:6px;">
+            <table class="data-table">
+              <thead><tr>${Object.keys(meta.rows[0]).map(k => `<th>${k}</th>`).join('')}</tr></thead>
+              <tbody>${meta.rows.slice(0, 5).map(r => `<tr>${Object.values(r).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>
+            </table>
+          </div>
+        ` : ''}
+      `;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function openInterviewPrepModal() {
+      document.getElementById('modalTitle').textContent = 'Snowflake Cortex Sense — Interview Ready Summary';
+      document.getElementById('modalBody').innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="background:var(--sf-blue-light);border:1px solid var(--sf-blue-border);padding:12px;border-radius:8px;">
+            <strong>1. Elevator Pitch: What is Cortex Sense?</strong>
+            <p style="margin-top:4px;">Cortex Sense is Snowflake's automated enterprise context layer that builds and maintains a governed business model across an entire Snowflake account—bridging the ~95% of tables not covered by hand-crafted YAML Semantic Views.</p>
+          </div>
+          <div>
+            <strong>2. How does it work with Semantic Views? ("Wikipedia + Encyclopedia")</strong>
+            <p style="margin-top:3px;color:var(--text-secondary);">It complements rather than replaces Semantic Views. Curated Semantic Views act as the Tier-1 authoritative "encyclopedia" for core metrics, while Cortex Sense acts as a living "Wikipedia" that continuously infers joins, definitions, and lineage from query history, Dynamic Tables, and Horizon connectors.</p>
+          </div>
+          <div>
+            <strong>3. Security, Privacy &amp; Governance</strong>
+            <p style="margin-top:3px;color:var(--text-secondary);">Cortex Sense operates strictly on <strong>metadata and usage signals</strong>—it never copies or replicates raw data rows, and every retrieval inherits Snowflake's native RBAC permissions.</p>
+          </div>
+          <div>
+            <strong>4. Self-Grounding &amp; Human-in-the-Loop (HITL)</strong>
+            <p style="margin-top:3px;color:var(--text-secondary);">When two teams define a metric differently (e.g., Net Revenue with vs. without refunds), Cortex Sense flags the conflict and lets engineers ground the canonical rule in plain English, improving benchmark accuracy from ~25% to 86%+.</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function openQuickCreateModal() {
+      document.getElementById('modalTitle').textContent = 'Create in Snowsight';
+      document.getElementById('modalBody').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button class="btn-outline" style="padding:14px;flex-direction:column;align-items:flex-start;" onclick="closeModal();addNewWorksheet();state.activeView='worksheets';updateNavHighlight();renderCenterStage();">
+            <strong>+ SQL Worksheet</strong>
+            <span style="font-size:11.5px;color:var(--text-muted);font-weight:400;">Write SQL &amp; Cortex AI functions</span>
+          </button>
+          <button class="btn-outline" style="padding:14px;flex-direction:column;align-items:flex-start;" onclick="closeModal();state.activeView='cowork';updateNavHighlight();renderCenterStage();">
+            <strong>+ CoWork Agent Session</strong>
+            <span style="font-size:11.5px;color:var(--text-muted);font-weight:400;">Ask grounded natural-language questions</span>
+          </button>
+          <button class="btn-outline" style="padding:14px;flex-direction:column;align-items:flex-start;" onclick="closeModal();state.activeView='semantic-views';updateNavHighlight();renderCenterStage();">
+            <strong>+ Semantic View</strong>
+            <span style="font-size:11.5px;color:var(--text-muted);font-weight:400;">Inspect Tier-1 YAML metric definitions</span>
+          </button>
+          <button class="btn-outline" style="padding:14px;flex-direction:column;align-items:flex-start;" onclick="closeModal();state.activeView='cortex-sense';state.cortexSense.activeSubTab='conflicts';updateNavHighlight();renderCenterStage();">
+            <strong>+ Grounding Rule (HITL)</strong>
+            <span style="font-size:11.5px;color:var(--text-muted);font-weight:400;">Resolve metric conflicts in Cortex Sense</span>
+          </button>
+        </div>
+      `;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function updateNavHighlight() {
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.view === state.activeView);
+      });
+    }
+
+    function updateWarehouseUI() {
+      const dot = document.getElementById('whStatusDot');
+      const lbl = document.getElementById('whLabel');
+      dot.classList.toggle('suspended', !state.warehouseRunning);
+      lbl.textContent = `COMPUTE_WH (XS) • ${state.warehouseRunning ? 'Running' : 'Suspended'}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    /* Resizable Splitters (Horizontal Left, Horizontal Right, Vertical SQL) */
+    function initResizers() {
+      const resizerLeft = document.getElementById('resizerLeft');
+      const paneExplorer = document.getElementById('paneExplorer');
+      const resizerRight = document.getElementById('resizerRight');
+      const paneGuide = document.getElementById('paneGuide');
+
+      let dragging = null;
+
+      resizerLeft.addEventListener('mousedown', () => {
+        dragging = 'left';
+        resizerLeft.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+      });
+
+      resizerRight.addEventListener('mousedown', () => {
+        dragging = 'right';
+        resizerRight.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        if (dragging === 'left') {
+          const navWidth = document.getElementById('snowsightNav').offsetWidth;
+          const newW = Math.max(150, Math.min(440, e.clientX - navWidth));
+          paneExplorer.style.width = newW + 'px';
+        } else if (dragging === 'right') {
+          const newW = Math.max(270, Math.min(680, window.innerWidth - e.clientX));
+          paneGuide.style.width = newW + 'px';
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = null;
+        resizerLeft.classList.remove('dragging');
+        resizerRight.classList.remove('dragging');
+        document.body.style.cursor = '';
+      });
+    }
+
+    function setupVerticalSqlResizer() {
+      const resizer = document.getElementById('resizerSqlVertical');
+      const editorPane = document.getElementById('wsEditorPane');
+      const centerStage = document.getElementById('centerStage');
+      if (!resizer || !editorPane || !centerStage) return;
+
+      let active = false;
+      resizer.addEventListener('mousedown', () => {
+        active = true;
+        resizer.classList.add('dragging');
+        document.body.style.cursor = 'row-resize';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!active) return;
+        const rect = centerStage.getBoundingClientRect();
+        const offset = e.clientY - rect.top - 76;
+        const clamped = Math.max(95, Math.min(rect.height - 190, offset));
+        editorPane.style.height = clamped + 'px';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!active) return;
+        active = false;
+        resizer.classList.remove('dragging');
+        document.body.style.cursor = '';
+      });
+    }
+
+    /* ==========================================================================
+       8. BOOTSTRAP & EVENT WIRING
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => {
+          state.activeView = item.dataset.view;
+          updateNavHighlight();
+          renderCenterStage();
+        });
+      });
+
+      document.getElementById('explorerFilter').addEventListener('input', renderExplorerTree);
+
+      document.getElementById('roleSwitcher').addEventListener('change', (e) => {
+        state.activeRole = e.target.value;
+        renderCenterStage();
+        showToast(`Switched active Snowflake role to ${state.activeRole}`);
+      });
+
+      document.getElementById('btnToggleWarehouse').addEventListener('click', () => {
+        state.warehouseRunning = !state.warehouseRunning;
+        updateWarehouseUI();
+        showToast(`COMPUTE_WH is now ${state.warehouseRunning ? 'Running' : 'Suspended'}.`);
+      });
+
+      document.getElementById('btnToggleGuide').addEventListener('click', () => {
+        state.guideVisible = !state.guideVisible;
+        document.getElementById('paneGuide').classList.toggle('collapsed', !state.guideVisible);
+        document.getElementById('guideToggleText').textContent = state.guideVisible ? 'Hide Guide' : 'Show Guide';
+      });
+
+      document.getElementById('projectSelector').addEventListener('change', (e) => {
+        state.selectedProjectIndex = Number(e.target.value);
+        state.selectedStepIndex = 0;
+        renderGuidePanel();
+      });
+
+      document.getElementById('btnPrevStep').addEventListener('click', () => {
+        if (state.selectedStepIndex > 0) {
+          state.selectedStepIndex--;
+          renderGuidePanel();
+        }
+      });
+
+      document.getElementById('btnNextStep').addEventListener('click', () => {
+        const max = GUIDED_PROJECTS[state.selectedProjectIndex].steps.length - 1;
+        if (state.selectedStepIndex < max) {
+          state.selectedStepIndex++;
+          renderGuidePanel();
+        }
+      });
+
+      document.getElementById('btnRunStepAction').addEventListener('click', executeCurrentGuideStep);
+      document.getElementById('btnInterviewPrep').addEventListener('click', openInterviewPrepModal);
+      document.getElementById('btnQuickCreate').addEventListener('click', openQuickCreateModal);
+      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
+
+      initResizers();
+      renderExplorerTree();
+      renderGuidePanel();
+      renderCenterStage();
+    });
+  </script>
+</body>
+</html>
